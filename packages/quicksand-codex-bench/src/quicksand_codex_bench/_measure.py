@@ -27,9 +27,15 @@ def _qemu_pids() -> set[int]:
 
 
 def measure(
-    prompt: str, image: Path | None, model: str, live: bool, trial: int
+    prompt: str,
+    image: Path | None,
+    model: str,
+    live: bool,
+    trial: int,
+    *,
+    desktop: bool = False,
 ) -> Sample:
-    """Time a new CLI process including import, boot and guest agent initialization."""
+    """Time a new CLI process including import, boot and host SDK initialization."""
     binary = Path(sys.executable).with_name("quicksand-codex")
     executable = str(binary) if binary.is_file() else shutil.which("quicksand-codex")
     if not executable:
@@ -37,6 +43,11 @@ def measure(
             "Install both workspace packages with uv sync --locked --all-packages"
         )
     command = [executable, "--json", "--model", model]
+    command.extend(
+        ["--max-tool-calls", "2" if desktop else "1", "--max-output-tokens", "256"]
+    )
+    if desktop:
+        command.append("--desktop")
     if image is not None:
         command.extend(["--image", str(image)])
     env = os.environ.copy()
@@ -48,7 +59,7 @@ def measure(
     try:
         cli_start = monotonic_ns()
         completed = subprocess.run(
-            command, check=False, stdout=subprocess.PIPE, env=env, timeout=105
+            command, check=False, stdout=subprocess.PIPE, env=env, timeout=285
         )
     finally:
         remaining = _qemu_pids() - before
@@ -64,7 +75,9 @@ def measure(
     sent = result.request_sent_ms
     return Sample(
         trial=trial,
-        mode="live" if live else "offline",
+        mode=("live-desktop" if live else "offline-desktop")
+        if desktop
+        else ("live" if live else "offline"),
         model=model,
         boot_id=result.boot_id,
         vm_ready_ms=round(result.vm_ready_ms, 3),
@@ -77,7 +90,14 @@ def measure(
 
 
 def record(
-    path: Path, prompt: str, image: Path | None, model: str, live: bool, iterations: int
+    path: Path,
+    prompt: str,
+    image: Path | None,
+    model: str,
+    live: bool,
+    iterations: int,
+    *,
+    desktop: bool = False,
 ) -> None:
     """Preserve each successful trial without overwriting an existing run."""
     seen: set[UUID] = set()
@@ -86,7 +106,7 @@ def record(
         writer = csv.writer(stream, lineterminator="\n")
         writer.writerow(Sample.model_fields)
         for index in range(1, iterations + 1):
-            sample = measure(prompt, image, model, live, index)
+            sample = measure(prompt, image, model, live, index, desktop=desktop)
             if sample.boot_id in seen:
                 raise RuntimeError(f"Repeated boot ID {sample.boot_id}")
             seen.add(sample.boot_id)

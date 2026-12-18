@@ -1,70 +1,104 @@
-"""Typed wire formats for the guest, the HTTP relay and the CLI."""
+"""Public turn results and private tool contracts."""
 
 from typing import Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, JsonValue
+from pydantic import BaseModel, ConfigDict, Field, JsonValue, field_validator
+
+DEFAULT_MODEL = "gpt-6-luna"
+type Summary = Literal["auto", "concise", "detailed"]
+type Effort = Literal["none", "minimal", "low", "medium", "high", "xhigh", "max"]
 
 
-class _Frame(BaseModel):
-    """Reject unrecognized fields from the guest."""
+class _Record(BaseModel):
+    """Keep prompts and command output out of diagnostics."""
 
     model_config = ConfigDict(extra="forbid", frozen=True, hide_input_in_errors=True)
 
 
-class Launch(_Frame):
-    """Data that may enter the VM."""
+class WindowItem(BaseModel):
+    """Opaque item from the compact endpoint, including retained user inputs."""
 
-    prompt: str = Field(min_length=1, max_length=16384)
-    model: str = Field(pattern=r"^[a-zA-Z0-9._-]{1,100}$")
-
-
-class Reasoning(_Frame):
-    """The benchmark requests no reasoning budget."""
-
-    effort: Literal["none"]
+    model_config = ConfigDict(extra="allow", hide_input_in_errors=True)
+    type: str | None = None
+    encrypted_content: str | None = None
 
 
-class Function(_Frame):
-    """Allow one custom, read-only function and no hosted tools."""
+class CompactionWindow(BaseModel):
+    """Preserve the canonical window independently of SDK output-only models."""
 
-    type: Literal["function"]
-    name: Literal["get_runtime"]
-    description: str
-    parameters: JsonValue
-    strict: Literal[True]
+    model_config = ConfigDict(hide_input_in_errors=True)
+    output: list[WindowItem]
 
 
-class Request(_Frame):
-    """The guest's bounded Responses API request."""
+class FixtureItem(BaseModel):
+    """Fields the local endpoint needs from the last input item."""
+
+    type: str | None = None
+    role: str | None = None
+    call_id: str | None = None
+    output: JsonValue = None
+
+
+class FixtureTool(BaseModel):
+    """Tool selector for the scripted desktop demo."""
+
+    type: str
+
+
+class FixtureRequest(BaseModel):
+    """Relevant parts of the SDK's serialized request."""
 
     model: str
-    input: list[JsonValue] = Field(min_length=1, max_length=16)
-    store: Literal[False]
-    reasoning: Reasoning
-    parallel_tool_calls: Literal[False]
-    max_output_tokens: Literal[256]
-    tools: tuple[Function]
-    tool_choice: Literal["auto", "none"]
+    input: list[FixtureItem]
+    tools: tuple[FixtureTool, ...] = ()
+    stream: bool = False
 
 
-class Envelope(_Frame):
-    """Route only the request body to OpenAI."""
+class AgentOptions(_Record):
+    """Host-owned settings stay fixed across all turns on one agent."""
 
-    boot_id: UUID
-    body: Request
+    model: str = Field(default=DEFAULT_MODEL, pattern=r"^[a-zA-Z0-9._:-]{1,128}$")
+    instructions: str = ""
+    reasoning_effort: Effort = "none"
+    reasoning_summary: Summary | None = None
+    prompt_cache_key: str | None = Field(default=None, min_length=1, max_length=64)
+    compact_threshold: int | None = Field(default=100_000, gt=0)
+    max_tool_calls: int = Field(default=12, ge=0, le=100)
+    max_output_tokens: int = Field(default=4096, ge=16)
+    timeout: float = Field(default=180, gt=0, allow_inf_nan=False)
 
 
-class ToolOutput(_Frame):
-    """The only result the VM can append to a tool exchange."""
-
-    type: Literal["function_call_output"]
-    call_id: str
-    output: str = Field(max_length=1024)
+class GetRuntime(_Record):
+    """The runtime probe takes no arguments."""
 
 
-class Runtime(_Frame):
-    """Runtime facts returned by get_runtime."""
+class Execute(_Record):
+    """Run a Bash command in the VM. Use a null cwd for the default directory."""
+
+    command: str = Field(min_length=1, max_length=32_768)
+    cwd: str | None = Field(max_length=4096)
+
+    @field_validator("command", "cwd")
+    @classmethod
+    def validate_argument(cls, value: str | None) -> str | None:
+        """Reject strings that cannot be passed to a Linux process."""
+        if value is not None and ("\x00" in value or not value.strip()):
+            raise ValueError("Expected nonempty text without NUL")
+        return value
+
+
+class CommandOutput(_Record):
+    """Bounded execution results returned to the model."""
+
+    exit_code: int
+    stdout: str
+    stderr: str
+    truncated: bool
+
+
+class Runtime(_Record):
+    """Runtime facts read from a Linux guest."""
 
     os: Literal["linux"]
     kernel: str
@@ -72,45 +106,20 @@ class Runtime(_Frame):
     node: str
 
 
-class OutputItem(BaseModel):
-    """Preserve the full item for stateless follow-up requests."""
-
-    model_config = ConfigDict(extra="allow", hide_input_in_errors=True)
-    type: str
-    call_id: str | None = None
-    name: str | None = None
-
-
-class Response(BaseModel):
-    """Only pass model output items back to the guest."""
-
-    model_config = ConfigDict(hide_input_in_errors=True)
-    status: str
-    output: list[OutputItem]
-
-
-class ApiError(BaseModel):
-    """Read only a stable error classification, never raw error messages."""
-
-    code: str | None = None
-    type: str | None = None
-
-
-class ErrorEnvelope(BaseModel):
-    """An unsuccessful Responses API exchange."""
-
-    error: ApiError
-
-
-class Answer(_Frame):
-    """The guest's terminal message."""
+class AgentTurn(_Record):
+    """Answer and counts across all model requests in one user turn."""
 
     text: str = Field(min_length=1)
-    tool_calls: Literal[0, 1]
+    requests: int = Field(ge=1)
+    tool_calls: int = Field(ge=0)
+    response_id: str | None = None
+    input_tokens: int = 0
+    output_tokens: int = 0
+    compactions: int = 0
 
 
-class AgentResult(Answer):
-    """One fresh VM run with host monotonic timestamps in nanoseconds."""
+class AgentResult(AgentTurn):
+    """A fresh launch measured with the host's monotonic clock."""
 
     boot_id: UUID
     model: str
@@ -119,7 +128,6 @@ class AgentResult(Answer):
     vm_ready_ns: int
     first_request_ns: int
     request_sent_ns: int | None
-    requests: Literal[1, 2]
 
     @property
     def first_request_ms(self) -> float:

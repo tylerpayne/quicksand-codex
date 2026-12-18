@@ -26,6 +26,8 @@ During exploratory testing with the default network configuration, shutdown took
 
 The initial runs and the interrupted repeat are excluded from the main results because leftover CPU activity could bias subsequent measurements. The full network-disabled comparison was repeated with a separate exit check after every VM. Those checks passed. This observation alone cannot establish a root cause or failure rate.
 
+A later host-agent smoke test reproduced the orphan with `network=False` on the headless Codex guest. The surviving child was identified by its exact open overlay, terminated and verified gone. Networking is not a necessary condition. In quicksand-core 0.18.0 the manager allows two five-second waits before killing the reaper, while the reaper allows QEMU fifteen seconds before escalating. The order is consistent with the orphan. The reason QEMU occasionally hangs is still unknown. The [host package](../packages/quicksand-codex/src/quicksand_codex/_shutdown.py) now retains the identity of the matching reaper child across normal shutdown and verifies its exit.
+
 [Installed Ubuntu packages](ubuntu-packages.tsv) · [Python and global Node packages](packages.txt) · [Layer changes](derived-layers.json)
 
 To check the installed tools after building, run `./run.sh /opt/entrypoint.sh -c "$(cat scripts/verify.sh)"` from the repository root.

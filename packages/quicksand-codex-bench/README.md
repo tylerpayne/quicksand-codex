@@ -1,19 +1,20 @@
 # quicksand-codex-bench
 
-Measure how long a new agent takes to issue its first Responses request. This workspace member depends on [quicksand-codex](https://github.com/tylerpayne/quicksand-codex/tree/main/packages/quicksand-codex) and uses its installed CLI.
+Measure first Responses request dispatch from a new Python process and a fresh Quicksand VM. This workspace member depends on [quicksand-codex](https://github.com/tylerpayne/quicksand-codex/tree/main/packages/quicksand-codex).
 
-## Run
-
-From a checkout with a [prepared disk](https://github.com/tylerpayne/quicksand-codex#prepare-the-image) and activated uv environment, run one of these commands.
+With the [image prepared](https://github.com/tylerpayne/quicksand-codex#prepare-the-image) and the uv environment activated, run any series below.
 
 ```sh
-quicksand-codex-bench --output runs/offline.csv
-quicksand-codex-bench --summary runs/offline.csv
+quicksand-codex-bench --output runs/headless.csv
+quicksand-codex-bench --desktop --output runs/desktop.csv
+quicksand-codex-bench --summary runs/desktop.csv
 quicksand-codex-bench --live --iterations 1 --output runs/live.csv
 ```
 
-The default runs ten fresh VMs one at a time. The model transport is simulated and the guest executes a real read-only tool. Use `--prompt` for a different input or `--image` for a converted disk directory. The live option uses the host's `OPENAI_API_KEY`, defaults to one trial and can incur charges for up to two requests per trial.
+Offline runs start ten fresh VMs sequentially, using the real SDK with a local HTTP transport. The headless fixture reads runtime information. The desktop fixture types in the guest terminal and reads the file back using `execute`. Prepare a desktop with `poe image:desktop --standalone` or use `--desktop --image DIR`. Standalone images and overlays have different startup costs. Record the chosen image with your results.
 
-Each trial starts a new CLI process. The parent starts its timer immediately before spawning it. The child starts a second timer at entry to `CodexSandbox.launch()`. Both use the same host monotonic clock and stop at the first HTTPX request hook. A separate live timestamp records the first completed HTTP request body write. The agent must finish and the CLI must exit successfully before a sample is saved. New QEMU processes still present after exit stop the series.
+The billed `--live` option uses the host’s `OPENAI_API_KEY`. It defaults to one trial, with at most two requests headless or three on the desktop, and 256 output tokens per request. Both modes accept `--prompt`, `--model` and `--image`.
 
-Output CSVs omit prompts, answers, secrets and host paths. The command refuses to overwrite an existing file. It preserves completed trials if a later one fails. `--summary` checks one CSV for duplicate boot IDs, inconsistent modes, missing trial numbers and invalid timings without starting a VM.
+The parent starts its timer before spawning the CLI. The child starts a second timer at entry to `CodexSandbox.launch()`. Both use the same host monotonic clock and stop at the first HTTPX request hook. Live runs also measure the first completed request body write. A sample is saved after the turn succeeds, the CLI exits and the harness checks for leftover QEMU processes.
+
+CSVs omit prompts, answers, secrets and host paths. Existing files are never overwritten. Completed trials survive an interrupted series. `--summary` checks trial numbers, boot IDs, modes, tool counts and timing order without starting any VMs. [Published measurements](https://github.com/tylerpayne/quicksand-codex/tree/main/results/host)

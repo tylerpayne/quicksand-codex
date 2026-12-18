@@ -4,12 +4,14 @@ build-backend = "hatchling.build"
 
 [project]
 name = "quicksand-codex"
-version = "0.1.0"
-description = "Launch a local Codex-style Linux VM and run a Responses API agent inside it."
+version = "0.2.0"
+description = "Run host-side Responses agents with a disposable Codex Linux shell and desktop."
 requires-python = ">=3.12"
 readme = "README.md"
 dependencies = [
     "httpx>=0.28,<1",
+    "openai>=2.54,<3",
+    "psutil>=7,<8",
     "pydantic>=2.10,<3",
     "quick-sandbox==0.17.0",
 ]

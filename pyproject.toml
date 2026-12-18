@@ -27,12 +27,20 @@ check = ["check:lint", "check:format", "check:types"]
 "fix:lint" = "ruff check --fix ."
 fix = ["fix:lint", "format"]
 test = "pytest"
+"image:desktop" = "python scripts/desktop.py"
+"demo:desktop" = "python examples/desktop.py"
 "bench:agent" = "quicksand-codex-bench"
 "bench:startup" = "node scripts/summarize.mjs"
 "bench:initial" = "quicksand-codex-bench --summary results/agent/initial.csv"
 "bench:repeat" = "quicksand-codex-bench --summary results/agent/repeat.csv"
 "bench:wheels" = "quicksand-codex-bench --summary results/agent/wheels.csv"
-"bench:verify" = ["bench:startup", "bench:initial", "bench:repeat", "bench:wheels"]
+"bench:headless" = "quicksand-codex-bench --summary results/host/headless.csv"
+"bench:desktop" = "quicksand-codex-bench --summary results/host/desktop.csv"
+"bench:overlay" = "quicksand-codex-bench --summary results/host/overlay.csv"
+"bench:verify" = [
+    "bench:startup", "bench:initial", "bench:repeat", "bench:wheels",
+    "bench:headless", "bench:desktop", "bench:overlay",
+]
 
 [tool.ruff]
 target-version = "py312"
@@ -45,7 +53,7 @@ extend-select = ["ANN", "D", "I", "UP"]
 convention = "numpy"
 
 [tool.ty.src]
-include = ["packages", "scripts"]
+include = ["packages", "scripts", "examples"]
 
 [tool.ty.environment]
 python-version = "3.12"

@@ -1,0 +1,6 @@
+trial,mode,model,boot_id,vm_ready_ms,first_request_ms,cli_first_request_ms,request_sent_ms,requests,tool_calls
+1,offline,gpt-6-luna,d4227d77-d609-4e58-97ee-1fb3d14a079c,209.952,226.199,469.642,,2,1
+2,offline,gpt-6-luna,bd1dda78-dfbb-4e31-b495-ec9b512edaaa,218.743,236.861,476.55,,2,1
+3,offline,gpt-6-luna,1bd9f354-6bd5-4530-b470-60344a844a26,224.086,239.472,512.193,,2,1
+4,offline,gpt-6-luna,89e80444-0e6a-4243-a2d8-89659d1f5048,259.852,283.988,554.027,,2,1
+5,offline,gpt-6-luna,ff0d92b2-16d7-4543-b66b-cc7f7aed3e38,210.148,225.751,502.503,,2,1

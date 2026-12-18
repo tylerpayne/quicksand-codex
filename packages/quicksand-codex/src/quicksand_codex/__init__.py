@@ -1,6 +1,15 @@
-"""Run a prompt in a disposable Codex-style Linux environment."""
+"""Run host-side Responses agents with a disposable Linux VM."""
 
-from ._sandbox import DEFAULT_MODEL, CodexSandbox
-from ._types import AgentResult
+from ._agent import CodexAgent
+from ._desktop import Desktop
+from ._sandbox import CodexSandbox
+from ._types import DEFAULT_MODEL, AgentResult, AgentTurn
 
-__all__ = ["DEFAULT_MODEL", "AgentResult", "CodexSandbox"]
+__all__ = [
+    "DEFAULT_MODEL",
+    "AgentResult",
+    "AgentTurn",
+    "CodexAgent",
+    "CodexSandbox",
+    "Desktop",
+]

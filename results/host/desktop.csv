@@ -1,0 +1,11 @@
+trial,mode,model,boot_id,vm_ready_ms,first_request_ms,cli_first_request_ms,request_sent_ms,requests,tool_calls
+1,offline-desktop,gpt-6-luna,af062452-13a4-494a-8929-1047ad755ab6,382.714,400.544,632.108,,3,2
+2,offline-desktop,gpt-6-luna,2bbf7304-1e26-4186-94b2-1cdaf0487409,375.833,387.974,623.492,,3,2
+3,offline-desktop,gpt-6-luna,6083baff-7962-4300-a1fa-b1307e4f3ed0,370.562,382.41,617.302,,3,2
+4,offline-desktop,gpt-6-luna,8766bb7a-2c2f-4009-91ec-e232443b7e32,388.549,401.507,637.787,,3,2
+5,offline-desktop,gpt-6-luna,87d73d12-f95b-46ff-9fdd-44ff7b445a54,375.021,387.006,623.453,,3,2
+6,offline-desktop,gpt-6-luna,f158e5c6-767d-48ea-ac63-17e34377f6de,372.539,384.389,621.326,,3,2
+7,offline-desktop,gpt-6-luna,745a3f95-8dd6-4b3d-bb73-bcc350c827e9,374.58,386.487,623.249,,3,2
+8,offline-desktop,gpt-6-luna,717d59a1-091b-42d5-bd57-bca0d5ab0e23,388.109,402.723,642.793,,3,2
+9,offline-desktop,gpt-6-luna,81cd0c8a-6522-421e-a106-9018f78eeb06,416.618,439.93,718.807,,3,2
+10,offline-desktop,gpt-6-luna,9044619d-92fb-459f-97c6-b0f71b2e65ab,399.315,412.78,664.495,,3,2

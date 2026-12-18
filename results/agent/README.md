@@ -1,4 +1,6 @@
-# From a user prompt to the first Responses request
+# Historical guest-agent measurements
+
+These results describe the [0.1.0 guest agent](https://github.com/tylerpayne/quicksand-codex/blob/5a384b5d94e38a36b48eee736f42b2d49bc72668/README.md). See [the current host-side agent](../host/README.md) for version 0.2.0.
 
 The benchmark starts a fresh local Linux VM for every prompt. The guest runs a small Node.js agent and the Python host handles HTTPS. The question is how long it takes to **initiate the first model request**. Model generation, time to first token and shutdown happen after the timer stops.
 
@@ -19,13 +21,13 @@ The first wheel trial took **3,078.61 ms** from launch to dispatch, including 3,
 
 ## What executes
 
-The [benchmark CLI](../../packages/quicksand-codex-bench/src/quicksand_codex_bench/_measure.py) starts the installed `quicksand-codex` executable once per trial. The prompt was the same in all three series.
+The [benchmark CLI](https://github.com/tylerpayne/quicksand-codex/blob/5a384b5d94e38a36b48eee736f42b2d49bc72668/packages/quicksand-codex-bench/src/quicksand_codex_bench/_measure.py) starts the installed `quicksand-codex` executable once per trial. The prompt was the same in all three series.
 
 > Use get_runtime to report the OS and CPU architecture in two words.
 
-1. The Python process calls [`CodexSandbox.launch()`](../../packages/quicksand-codex/src/quicksand_codex/_sandbox.py), resolves the local disk and boots a fresh VM.
-2. The [guest agent](../../packages/quicksand-codex/src/quicksand_codex/_agent.mjs) receives the prompt on stdin, reads its Linux boot ID and constructs a Responses API request with the prompt and the definition of `get_runtime`.
-3. The [host relay](../../packages/quicksand-codex/src/quicksand_codex/_relay.py) checks the request. An HTTPX request hook records dispatch immediately before transport.
+1. The Python process calls [`CodexSandbox.launch()`](https://github.com/tylerpayne/quicksand-codex/blob/5a384b5d94e38a36b48eee736f42b2d49bc72668/packages/quicksand-codex/src/quicksand_codex/_sandbox.py), resolves the local disk and boots a fresh VM.
+2. The [guest agent](https://github.com/tylerpayne/quicksand-codex/blob/5a384b5d94e38a36b48eee736f42b2d49bc72668/packages/quicksand-codex/src/quicksand_codex/_agent.mjs) receives the prompt on stdin, reads its Linux boot ID and constructs a Responses API request with the prompt and the definition of `get_runtime`.
+3. The [host relay](https://github.com/tylerpayne/quicksand-codex/blob/5a384b5d94e38a36b48eee736f42b2d49bc72668/packages/quicksand-codex/src/quicksand_codex/_relay.py) checks the request. An HTTPX request hook records dispatch immediately before transport.
 4. A local HTTPX mock requests the tool. The guest reads its OS, architecture, kernel release and Node version, then submits a second request with the result. The mock echoes those facts to verify the round trip. Only the first dispatch is timed.
 
 All published samples use the offline transport and require no API key. The VM, prompt transfer, JavaScript runtime, tool execution and request construction are real. The mock replaces network I/O and model inference. Live attempts were unsuccessful and are excluded. A successful live run also records the time through the first HTTP body write, including connection setup.
@@ -48,4 +50,4 @@ quicksand-codex-bench --summary results/agent/repeat.csv
 quicksand-codex-bench --summary results/agent/wheels.csv
 ```
 
-After [preparing the image](../../README.md#prepare-the-image), use `quicksand-codex-bench` for a new local series. The [benchmark package](../../packages/quicksand-codex-bench/README.md) documents the optional live mode and output files.
+To reproduce this version, use the [archived workspace](https://github.com/tylerpayne/quicksand-codex/blob/5a384b5d94e38a36b48eee736f42b2d49bc72668/README.md). New runs from the current checkout measure the host agent.

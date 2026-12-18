@@ -1,17 +1,20 @@
-"""Locate a converted Codex image without performing a registry pull."""
+"""Locate a converted Codex image or a local desktop overlay."""
 
 import os
 import re
 from pathlib import Path
 
 
-def resolve_image(image: str | Path | None) -> Path:
-    """Use an explicit local image, an environment override, or the repo cache."""
-    selected = image if image is not None else os.environ.get("QUICKSAND_CODEX_IMAGE")
+def resolve_image(image: str | Path | None, *, desktop: bool = False) -> Path:
+    """Prefer an explicit guest image, the matching environment override, then the repo."""
+    variable = "QUICKSAND_CODEX_DESKTOP_IMAGE" if desktop else "QUICKSAND_CODEX_IMAGE"
+    selected = image if image is not None else os.environ.get(variable)
+    work = Path.cwd() / ".work"
     if selected:
         directory = Path(selected).expanduser()
+    elif desktop:
+        directory = work / "desktop"
     else:
-        work = Path.cwd() / ".work"
         reference = work / "reference"
         if not reference.is_file():
             raise FileNotFoundError(
@@ -21,9 +24,14 @@ def resolve_image(image: str | Path | None) -> Path:
         if not re.fullmatch("[0-9a-f]{64}", digest):
             raise ValueError("Expected a SHA-256 image digest in .work/reference")
         directory = work / "home/cache/oci/images/v2" / f"sha256-{digest}"
-    for name in ("manifest.json", "image.qcow2"):
-        if not (directory / name).is_file():
-            raise FileNotFoundError(
-                f"Missing {name} in {directory}. Import the image with ./run.sh"
-            )
+    recovery = "Run poe image:desktop" if desktop else "Import the image with ./run.sh"
+    if not (directory / "manifest.json").is_file():
+        raise FileNotFoundError(f"Missing manifest.json in {directory}. {recovery}")
+    if (
+        not (directory / "image.qcow2").is_file()
+        and not (directory / "overlays").is_dir()
+    ):
+        raise FileNotFoundError(
+            f"Missing image.qcow2 or overlays in {directory}. {recovery}"
+        )
     return directory.resolve()

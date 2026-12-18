@@ -1,22 +1,36 @@
 # quicksand-codex
 
-Start a fresh Linux VM with a user prompt, run an agent inside it, and measure when it issues its first OpenAI Responses API request.
+Give a Python agent a disposable Ubuntu computer. The [OpenAI Responses](https://developers.openai.com/api/docs/guides/function-calling) client and conversation run on the host. A [Quicksand](https://github.com/microsoft/quicksand) VM runs the shell, the graphical apps and any code the agent writes. No Docker daemon is required.
 
 ```python
 import asyncio
 
 from quicksand_codex import CodexSandbox
 
-result = asyncio.run(CodexSandbox.launch("Which OS am I running?", dry_run=True))
-print(result.text)
-print(f"First request in {result.first_request_ms:.0f} ms")
+
+async def main() -> None:
+    async with CodexSandbox(desktop=True) as sandbox:
+        agent = sandbox.agent(compact_threshold=100_000)
+        await agent.send(
+            "Use Mousepad to write /tmp/hello.py. Save it and leave it open."
+        )
+        await agent.compact()
+        reply = await agent.send("Run it in the terminal and tell me what it prints.")
+        print(reply.text)
+        check = await sandbox.execute(["python", "/tmp/hello.py"])
+        print(check.stdout)
+
+
+asyncio.run(main())
 ```
 
-On an Apple M4, the installed wheels reached **first request dispatch in 245 ms** from Python and **344 ms** from a fresh CLI process. These are medians over ten new VMs using a cached disk and an offline model fixture. Across all 30 trials under varying host load, the medians were 383 ms and 542 ms. [See the raw data and timing boundaries](results/agent/README.md).
+The example uses a prepared desktop image and a host `OPENAI_API_KEY`. For a key-free demo, [run the editor exercise](#try-the-desktop). It fixes a calculation in Mousepad, compacts the conversation and runs the saved Python in a terminal. The host checks three input cases before saving this screenshot.
+
+![A real Linux VM showing the corrected total function in Mousepad and the £42 result in a terminal](results/host/desktop.png)
 
 ## Prepare the image
 
-The [Quicksand](https://github.com/microsoft/quicksand) VM uses a local ARM64 disk derived from [OpenAI’s Codex reference image](https://github.com/openai/codex-universal). The build has been tested on Apple Silicon. You need uv, Bash, Node.js 22, jq, bsdtar, openssl, curl, internet access and at least **35 GiB of free disk space**. The build and runtime work without a Docker daemon.
+The ARM64 image is derived from [OpenAI’s Codex reference image](https://github.com/openai/codex-universal). The build has been tested on Apple Silicon. You need uv, Bash, Node.js 22, jq, bsdtar, openssl, curl, internet access and at least **35 GiB of free space** for the base build.
 
 ```sh
 git clone https://github.com/tylerpayne/quicksand-codex.git
@@ -25,39 +39,55 @@ uv sync --locked --all-packages
 source .venv/bin/activate
 ./build.sh
 ./run.sh
+quicksand-codex --dry-run "Identify this Linux guest."
 ```
 
-The first launch imports the image through a temporary loopback registry. The Python package finds the converted disk in `.work/` when run from the checkout. To use a prepared disk elsewhere, pass `--image` or set `QUICKSAND_CODEX_IMAGE` to the directory containing `manifest.json` and `image.qcow2`.
+The first launch imports the image through a temporary loopback registry. The CLI then uses the local disk in `.work/`. The headless dry run uses the real Python SDK, a scripted model response and a real guest runtime probe. No API key is needed.
 
-## Run an agent
+## Try the desktop
 
 ```sh
-quicksand-codex --dry-run "Use get_runtime to identify the guest."
-quicksand-codex-bench
+poe image:desktop --standalone
+poe demo:desktop
 ```
 
-The first command exercises the full agent loop with a local tool-call fixture. The second measures ten fresh VMs and saves a CSV in `runs/`. Both work without an API key.
+The [demo](examples/desktop.py) saves `runs/desktop.png`. It replays [scripted API replies](examples/desktop-responses.jsonl) through the SDK. The VM, applications, keyboard and mouse input, screenshots and program execution are real. Use `--output` to keep another capture. For a live model, set `OPENAI_API_KEY` on the host and run `poe demo:desktop --live --output runs/live.png`. Live turns and explicit compaction can incur charges.
 
-For a live answer, set `OPENAI_API_KEY` in the host environment. The following commands each start one guest and can incur charges for up to two API requests.
+The [builder](scripts/desktop.py) fetches Ubuntu packages over HTTPS on the host and checks byte counts and SHA-256 digests from the pinned image’s apt index. It streams the packages into an offline guest. Each desktop has an Xvfb display, Openbox, tint2, XTerm, Mousepad and NetSurf. No display server or VNC listener runs on the host.
 
-```sh
-quicksand-codex "Use get_runtime to identify the guest."
-quicksand-codex-bench --live --iterations 1
-```
+Choose one build format for `.work/desktop`. The builder refuses to overwrite an existing destination. Use `--output DIR` to keep both.
 
-The Node.js agent in the guest constructs the [Responses API](https://developers.openai.com/api/docs/guides/function-calling) request, handles the tool call and returns the answer. Its single read-only tool reports the guest OS, kernel release, architecture and Node version. The Python host validates requests and supplies the API key over HTTPS. The guest has no network adapter, shared host directory or API key.
+| Build | Additional disk space on this Mac | When to use it |
+| --- | ---: | --- |
+| `poe image:desktop --standalone` | 8.53 GiB | Frequent launches. The prepared desktop boots independently. Keep 18 GiB free during conversion. |
+| `poe image:desktop` | 401 MiB | Small local overlay. Quicksand hashes the backing disk at startup. Keep the base image in place. |
+
+To use a different prepared image, pass `image=` in Python, `--image` on the CLI, or set `QUICKSAND_CODEX_IMAGE` for headless guests and `QUICKSAND_CODEX_DESKTOP_IMAGE` for desktops.
+
+## What the agent can do
+
+- `execute` runs Bash in the VM. `get_runtime` reads its OS, kernel, architecture and Node version.
+- With `desktop=True`, the [Responses computer tool](https://developers.openai.com/api/docs/guides/tools-computer-use) can click, drag, scroll, type, press keys and request screenshots. The shell shares the guest display. Input never targets the host desktop.
+- Each `sandbox.agent()` has its own conversation. Agents on the same VM see the same files and windows. Automatic and [explicit compaction](https://developers.openai.com/api/docs/guides/compaction) preserve the running machine.
+- The host controls clients, tool availability, timeouts and request budgets. The model has no tools to grant network access, mount host files or manage VM lifetime.
+
+Guests start with no network adapter or shared host folders. A live agent sends prompts, tool output and guest screenshots to OpenAI. Keep secrets out of the guest. Commands can modify its files, and a failed turn can leave changes in the current VM. Exiting the context discards that run’s writable layer.
+
+[Python and CLI reference](packages/quicksand-codex/README.md) · [Benchmark CLI](packages/quicksand-codex-bench/README.md)
 
 ## Prompt-to-request benchmark
 
-Each row reports independent medians from ten fresh guests. The launch clock starts at entry to `CodexSandbox.launch()`. The CLI clock also includes spawning the process and importing Python packages. Both stop just before HTTP transport. All three series use a simulated model response.
+Ten fresh guests per row on one Apple M4. Each trial starts a new CLI process against a prepared image. The Python timer starts at entry to `CodexSandbox.launch()`. The CLI timer also includes process creation and imports. Both stop at the first HTTPX dispatch hook, before network transport or model inference. All replies here are offline fixtures.
 
-| Series | VM ready | Launch to dispatch | CLI to dispatch |
+| Current host agent | VM ready | Python to dispatch | CLI to dispatch |
 | --- | ---: | ---: | ---: |
-| [First run under load](results/agent/initial.csv) | 1,019 ms | 1,295 ms | 1,784 ms |
-| [Workspace repeat](results/agent/repeat.csv) | 293 ms | 349 ms | 468 ms |
-| [Installed wheels](results/agent/wheels.csv) | 201 ms | 245 ms | 344 ms |
+| [Headless](results/host/headless.csv) | 216 ms | **233 ms** | 490 ms |
+| [Standalone desktop](results/host/desktop.csv) | 379 ms | **394 ms** | 628 ms |
+| [Desktop overlay](results/host/overlay.csv) | 4,714 ms | **4,734 ms** | 5,079 ms |
 
-Host load changed between series. The wheel run includes a 3.08 s first trial. Its other nine launch times were 237–254 ms. These timings describe a minimal local agent and exclude model generation and hosted Codex scheduling. [Method and limitations](results/agent/README.md)
+In three separate memory trials per profile, median combined host footprint at readiness was **266 MiB headless** and **462 MiB with a desktop**. [Methods, memory samples and limitations](results/host/README.md)
+
+The [previous Node.js guest agent](results/agent/README.md) reached dispatch in 245 ms from Python and 344 ms from the CLI in its installed-wheel series. That code and its 30 samples are archived separately.
 
 ## VM startup benchmark
 
@@ -86,7 +116,7 @@ This is a virtual uv workspace. The root owns `uv.lock` and development tools. E
 | [quicksand-codex](packages/quicksand-codex/README.md) | `from quicksand_codex import CodexSandbox` and the `quicksand-codex` CLI |
 | [quicksand-codex-bench](packages/quicksand-codex-bench/README.md) | `quicksand-codex-bench` for new trials and CSV summaries |
 
-With the environment activated, run these checks without a disk or API key. Ruff formats and lints Python. ty checks types. Set `QUICKSAND_CODEX_TEST_IMAGE` to a prepared image directory to include the VM integration test.
+With the environment activated, run these checks without a disk or API key. Ruff formats and lints Python. ty checks types. Set `QUICKSAND_CODEX_TEST_IMAGE` and `QUICKSAND_CODEX_TEST_DESKTOP_IMAGE` to prepared image directories to include the headless and desktop integration tests.
 
 ```sh
 poe check
@@ -107,6 +137,6 @@ The [pinned manifest](codex-universal-arm64.json) has 24 layers with 31.02 GB of
 ./measure.sh
 ```
 
-The last command repeats the original VM startup comparison. Two exploratory trials with default networking left QEMU processes running after shutdown. The [shutdown notes](results/README.md#shutdown-observation) describe cleanup and the separate network-disabled runs. Once all guests have exited, you can remove `.work/` to release the generated image and caches.
+The last command repeats the original VM startup comparison. Exploratory runs with and without a network adapter left QEMU processes running after shutdown. The host package now checks for a surviving QEMU child during cleanup. The [shutdown notes](results/README.md#shutdown-observation) describe cleanup and the separate network-disabled runs. Once all guests have exited, you can remove `.work/` to release the generated image and caches.
 
 [Layer changes](results/derived-layers.json) · [Image digests and sizes](results/image-summary.json) · [Installed tools](results/toolchains.txt) · [Ubuntu packages](results/ubuntu-packages.tsv)

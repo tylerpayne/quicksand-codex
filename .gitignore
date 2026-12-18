@@ -11,3 +11,9 @@ image/
 __pycache__/
 .ruff_cache/
 .venv/
+.pytest_cache/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+.coverage

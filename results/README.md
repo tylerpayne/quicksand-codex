@@ -1,4 +1,6 @@
-# Benchmark notes
+# VM startup benchmark
+
+This page describes the original 50 VM startup trials. The [agent benchmark](agent/README.md) measures a separate 30 launches through the first Responses request.
 
 ## Environment
 

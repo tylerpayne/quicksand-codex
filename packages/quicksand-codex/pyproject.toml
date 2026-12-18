@@ -1,0 +1,24 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "quicksand-codex"
+version = "0.1.0"
+description = "Launch a local Codex-style Linux VM and run a Responses API agent inside it."
+requires-python = ">=3.12"
+readme = "README.md"
+dependencies = [
+    "httpx>=0.28,<1",
+    "pydantic>=2.10,<3",
+    "quick-sandbox==0.17.0",
+]
+
+[project.urls]
+Repository = "https://github.com/tylerpayne/quicksand-codex"
+
+[project.scripts]
+quicksand-codex = "quicksand_codex._cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/quicksand_codex"]

@@ -85,7 +85,12 @@ async def measure(image: str, iterations: int, output: Path, network: str) -> No
                 )
             )
             stream.flush()
-            subprocess.run(["zsh", "scripts/verify-stop.zsh"], check=True, timeout=5)
+            await asyncio.to_thread(
+                subprocess.run,
+                ["zsh", "scripts/verify-stop.zsh"],
+                check=True,
+                timeout=5,
+            )
             LOG.info(
                 "Boot %d/%d verified in %.1f ms",
                 len(seen),

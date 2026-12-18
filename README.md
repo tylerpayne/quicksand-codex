@@ -1,49 +1,105 @@
 # quicksand-codex
 
-How long does it take to boot a Linux development environment with Python, Node, Rust, Go, Java and Swift?
+Start a fresh Linux VM with a user prompt, run an agent inside it, and measure when it issues its first OpenAI Responses API request.
 
-On an Apple M4, [Quicksand](https://github.com/microsoft/quicksand) started a fresh VM in **194 ms** using a cached disk built from [OpenAI’s Codex reference image](https://github.com/openai/codex-universal). The first Python command finished **207 ms** after startup began. The smaller Python slim control took **184 ms** and **198 ms** respectively.
+```python
+import asyncio
 
-This project measures local VM startup. Hosted Codex scheduling, repository checkout, dependency installation and agent initialization are outside the measurement.
+from quicksand_codex import CodexSandbox
 
-## Results
-
-Medians in milliseconds across 10 runs per configuration. The 50 measured guests ran one at a time with hardware acceleration, a fresh writable overlay, no network adapter and no shared folders.
-
-| What the timer includes | Codex-style ARM64 | Python 3.12 slim |
-| --- | ---: | ---: |
-| `await sandbox.start()` | **194** | **184** |
-| Start through the guest returning its boot ID and Python version | 207 | 198 |
-| `uvx` launch through the first Python output | 418 | 450 |
-| Full `uvx` command, including shutdown | **448** | **481** |
-| Full command with the reference setup script and login shell | 702 | — |
-
-The median VM startup times differed by about 10 ms. The larger image had a lower median for the full CLI command in this sample. The images used different Python versions and the measured ranges overlap, so this comparison can't isolate the effect of image size.
-
-**First use costs more.** With an empty Quicksand cache, importing the already-built image from a local registry and running the probe took [77.94 s and 55.64 s](results/imports.csv). Downloading the 10.39 GB upstream layers took about 7½ minutes on the test connection. Image preparation and the download are separate from both import timings.
-
-[Method and environment](results/README.md) · [Codex starts](results/codex.csv) · [Control starts](results/slim.csv) · [CLI samples](results/commands.csv) · [Medians and ranges](results/timings.json)
-
-## Check the numbers without a VM
-
-With Node.js 22, the following command recalculates all 12 metrics from the published CSVs and checks them against the summary. It also checks for duplicate boot IDs, missing trials and failed CLI commands.
-
-```sh
-node scripts/summarize.mjs
+result = asyncio.run(CodexSandbox.launch("Which OS am I running?", dry_run=True))
+print(result.text)
+print(f"First request in {result.first_request_ms:.0f} ms")
 ```
 
-## Run it on Apple Silicon
+On an Apple M4, the installed wheels reached **first request dispatch in 245 ms** from Python and **344 ms** from a fresh CLI process. These are medians over ten new VMs using a cached disk and an offline model fixture. Across all 30 trials under varying host load, the medians were 383 ms and 542 ms. [See the raw data and timing boundaries](results/agent/README.md).
 
-The build uses zsh, Node.js 22, `uvx`, `jq`, `bsdtar`, `openssl` and `curl`. Allow at least **35 GiB of free disk space** for the build and import. The host needs internet access to fetch public artifacts. Quicksand runs the guests without a Docker daemon.
+## Prepare the image
+
+The [Quicksand](https://github.com/microsoft/quicksand) VM uses a local ARM64 disk derived from [OpenAI’s Codex reference image](https://github.com/openai/codex-universal). The build has been tested on Apple Silicon. You need uv, zsh, Node.js 22, jq, bsdtar, openssl, curl, internet access and at least **35 GiB of free disk space**. The build and runtime work without a Docker daemon.
 
 ```sh
 git clone https://github.com/tylerpayne/quicksand-codex.git
 cd quicksand-codex
+uv sync --locked --all-packages
+source .venv/bin/activate
 ./build.zsh
 ./run.zsh
 ```
 
-The first launch imports the image through a temporary loopback registry. Subsequent runs reuse the converted disk. Stream a local script through stdin, run a command in the upstream login environment, or repeat the benchmark.
+The first launch imports the image through a temporary loopback registry. The Python package finds the converted disk in `.work/` when run from the checkout. To use a prepared disk elsewhere, pass `--image` or set `QUICKSAND_CODEX_IMAGE` to the directory containing `manifest.json` and `image.qcow2`.
+
+## Run an agent
+
+```sh
+quicksand-codex --dry-run "Use get_runtime to identify the guest."
+quicksand-codex-bench
+```
+
+The first command exercises the full agent loop with a local tool-call fixture. The second measures ten fresh VMs and saves a CSV in `runs/`. Both work without an API key.
+
+For a live answer, set `OPENAI_API_KEY` in the host environment. The following commands each start one guest and can incur charges for up to two API requests.
+
+```sh
+quicksand-codex "Use get_runtime to identify the guest."
+quicksand-codex-bench --live --iterations 1
+```
+
+The Node.js agent in the guest constructs the [Responses API](https://developers.openai.com/api/docs/guides/function-calling) request, handles the tool call and returns the answer. Its single read-only tool reports the guest OS, kernel release, architecture and Node version. The Python host validates requests and supplies the API key over HTTPS. The guest has no network adapter, shared host directory or API key.
+
+## Prompt-to-request benchmark
+
+Each row reports independent medians from ten fresh guests. The launch clock starts at entry to `CodexSandbox.launch()`. The CLI clock also includes spawning the process and importing Python packages. Both stop just before HTTP transport. All three series use a simulated model response.
+
+| Series | VM ready | Launch to dispatch | CLI to dispatch |
+| --- | ---: | ---: | ---: |
+| [First run under load](results/agent/initial.csv) | 1,019 ms | 1,295 ms | 1,784 ms |
+| [Workspace repeat](results/agent/repeat.csv) | 293 ms | 349 ms | 468 ms |
+| [Installed wheels](results/agent/wheels.csv) | 201 ms | 245 ms | 344 ms |
+
+Host load changed between series. The wheel run includes a 3.08 s first trial. Its other nine launch times were 237–254 ms. These timings describe a minimal local agent and exclude model generation and hosted Codex scheduling. [Method and limitations](results/agent/README.md)
+
+## VM startup benchmark
+
+The original 50 trials compare two images with one vCPU, 512 MiB of RAM, hardware acceleration, a fresh writable overlay, no network adapter and no shared folders. Each cell is the median of ten runs.
+
+| What the timer includes | Codex-style ARM64 | Python 3.12 slim |
+| --- | ---: | ---: |
+| `await sandbox.start()` | **194 ms** | **184 ms** |
+| Start through Python returning its boot ID and version | 207 ms | 198 ms |
+| `uvx` launch through first Python output | 418 ms | 450 ms |
+| Full `uvx` command including shutdown | **448 ms** | **481 ms** |
+| Full command with the reference setup script and login shell | 702 ms | — |
+
+The VM startup medians differed by about 10 ms. The images use different Python versions and the ranges overlap, so these data cannot isolate the effect of image size.
+
+**First use costs more.** Downloading 10.39 GB of upstream layers took about 7½ minutes on the test connection. Importing the already-built image into an empty Quicksand cache and running the probe took [77.94 s and 55.64 s](results/imports.csv). Those import times exclude the download and build.
+
+[Method](results/README.md) · [Codex starts](results/codex.csv) · [Control starts](results/slim.csv) · [CLI trials](results/commands.csv) · [Medians and ranges](results/timings.json)
+
+## Workspace
+
+This is a virtual uv workspace. The root owns `uv.lock` and development tools. Each package has its own `pyproject.toml`, `src/` tree and tests.
+
+| Package | Public interface |
+| --- | --- |
+| [quicksand-codex](packages/quicksand-codex/README.md) | `from quicksand_codex import CodexSandbox` and the `quicksand-codex` CLI |
+| [quicksand-codex-bench](packages/quicksand-codex-bench/README.md) | `quicksand-codex-bench` for new trials and CSV summaries |
+
+With the environment activated, run these checks without a disk or API key. Ruff formats and lints Python. ty checks types. Set `QUICKSAND_CODEX_TEST_IMAGE` to a prepared image directory to include the VM integration test.
+
+```sh
+poe check
+poe test
+poe bench:verify
+uv build --all-packages --no-sources
+```
+
+Use `poe format` to format Python and `pre-commit install` to enable the local check hook. Both wheels and source distributions are written to `dist/`.
+
+## Image and existing scripts
+
+The [pinned manifest](upstream/arm64.json) has 24 layers with 31.02 GB of regular file data before merging. The Quicksand importer counts that data across layers against a 16 GiB limit. The recipe verifies downloads and repacks affected layers with one version of each toolchain, removing temporary PHP build files. It preserves the upstream entrypoint. The resulting **8.56 GB** of file data fits in **3.09 GB** of compressed layers. The images stay on your machine.
 
 ```sh
 ./run.zsh python - < scripts/probe.py
@@ -51,16 +107,6 @@ The first launch imports the image through a temporary loopback registry. Subseq
 ./measure.zsh
 ```
 
-The image and caches stay under `.work/`. New measurements go into `runs/`. After all guests have exited, removing `.work/` releases the generated image and caches. Keep it for repeat launches.
-
-## How the image fits
-
-The [pinned ARM64 manifest](upstream/arm64.json) has 24 layers with 31.02 GB of regular file data before merging. The Quicksand importer used here counts file data across layers against a 16 GiB limit. Deleting old versions in a final layer would leave their bytes in earlier layers.
-
-The build verifies each download, repacks the affected layers with one version of each toolchain, drops temporary PHP build files and preserves the upstream entrypoint. The result contains **8.56 GB** of file data in **3.09 GB** of compressed layers. The binaries stay on the machine that builds them.
+The last command repeats the original VM startup comparison. Two exploratory trials with default networking left QEMU processes running after shutdown. The [shutdown notes](results/README.md#shutdown-observation) describe cleanup and the separate network-disabled runs. Once all guests have exited, you can remove `.work/` to release the generated image and caches.
 
 [Layer changes](results/derived-layers.json) · [Image digests and sizes](results/image-summary.json) · [Installed tools](results/toolchains.txt) · [Ubuntu packages](results/ubuntu-packages.tsv)
-
-## Shutdown observation
-
-Two earlier trials with default networking left a QEMU process using about one CPU core after shutdown. This happened once on each image. The cause is unknown. The [shutdown notes](results/README.md#shutdown-observation) explain the separate runs and cleanup checks. Every guest in the network-disabled comparison passed an independent process check.

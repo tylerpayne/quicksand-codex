@@ -1,0 +1,20 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "quicksand-codex-bench"
+version = "0.1.0"
+description = "Benchmark prompt-to-request latency in a fresh Quicksand VM."
+requires-python = ">=3.12"
+readme = "README.md"
+dependencies = ["quicksand-codex==0.1.0", "pydantic>=2.10,<3"]
+
+[project.scripts]
+quicksand-codex-bench = "quicksand_codex_bench._cli:main"
+
+[tool.uv.sources]
+quicksand-codex = { workspace = true }
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/quicksand_codex_bench"]

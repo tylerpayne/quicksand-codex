@@ -8,7 +8,7 @@ This page describes the original 50 VM startup trials. The [agent benchmark](age
 - Python 3.13.3 on the host, uvx 0.7.6, quick-sandbox 0.17.0, quicksand-core 0.18.0, quicksand-qemu 0.6.0, quicksand-net 0.1.1 and quicksand-kernel 0.2.3.
 - Linux 6.18.68-0-virt under Apple Hypervisor.framework (HVF). Each guest had one vCPU, 512 MiB RAM, no network adapter and no shared directories.
 - Control image `python:3.12-slim` with Python 3.12.16. The original ARM64 manifest digest was `sha256:d85015f061f0c189e6cc615135bf107d344b9eedcfaaf9d13c45aca0377c6a35`. The benchmark uses the tag, which can change.
-- Ubuntu 24.04.4 LTS with Python 3.14.4 in the derived [Codex reference image](https://github.com/openai/codex-universal). See the [source manifest](../upstream/arm64.json), [measured image sizes](image-summary.json) and [tool versions](toolchains.txt). OpenAI's [cloud environment documentation](https://developers.openai.com/codex/cloud/environments/) describes how projects can select different versions or install dependencies.
+- Ubuntu 24.04.4 LTS with Python 3.14.4 in the derived [Codex reference image](https://github.com/openai/codex-universal). See the [source manifest](../codex-universal-arm64.json), [measured image sizes](image-summary.json) and [tool versions](toolchains.txt). OpenAI's [cloud environment documentation](https://developers.openai.com/codex/cloud/environments/) describes how projects can select different versions or install dependencies.
 
 ## What the CSVs measure
 
@@ -28,4 +28,4 @@ The initial runs and the interrupted repeat are excluded from the main results b
 
 [Installed Ubuntu packages](ubuntu-packages.tsv) · [Python and global Node packages](packages.txt) · [Layer changes](derived-layers.json)
 
-To check the installed tools after building, run `./run.zsh /opt/entrypoint.sh -c "$(cat scripts/verify.sh)"` from the repository root.
+To check the installed tools after building, run `./run.sh /opt/entrypoint.sh -c "$(cat scripts/verify.sh)"` from the repository root.

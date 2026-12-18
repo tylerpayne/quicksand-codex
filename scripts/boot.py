@@ -87,7 +87,7 @@ async def measure(image: str, iterations: int, output: Path, network: str) -> No
             stream.flush()
             await asyncio.to_thread(
                 subprocess.run,
-                ["zsh", "scripts/verify-stop.zsh"],
+                ["bash", "scripts/verify-stop.sh"],
                 check=True,
                 timeout=5,
             )

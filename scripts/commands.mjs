@@ -12,7 +12,7 @@ import {
 import { resolve } from "node:path";
 
 const ref = readFileSync(".work/reference", "utf8").trim();
-if (!process.env.RUN_DIR) throw Error("Use ./measure.zsh");
+if (!process.env.RUN_DIR) throw Error("Use ./measure.sh");
 const output = resolve(process.env.RUN_DIR, "commands.csv");
 writeFileSync(
   output,
@@ -79,6 +79,6 @@ for (let pair = 1; pair <= 10; pair++) {
     ].join(",");
     console.log(row);
     appendFileSync(output, row + "\n");
-    execFileSync("zsh", ["scripts/verify-stop.zsh"], { timeout: 5000 });
+    execFileSync("bash", ["scripts/verify-stop.sh"], { timeout: 5000 });
   }
 }

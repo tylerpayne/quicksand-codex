@@ -118,7 +118,7 @@ for (const id of manifest.layers.keys()) {
 if (Object.keys(plan).length !== manifest.layers.length) throw Error("Missing source layers");
 
 // Publish a pinned, directly usable PATH, while keeping the upstream login scripts.
-const sourceHash = digest(readFileSync("upstream/arm64.json"));
+const sourceHash = digest(readFileSync("codex-universal-arm64.json"));
 if (
   sourceHash !==
   "sha256:243822ac2ff9af81579d561383e55f7468825ee60d171b5ed98a5516592b349a"

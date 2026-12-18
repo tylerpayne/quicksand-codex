@@ -15,7 +15,7 @@ def resolve_image(image: str | Path | None) -> Path:
         reference = work / "reference"
         if not reference.is_file():
             raise FileNotFoundError(
-                "Run ./build.zsh and ./run.zsh or pass a local image directory"
+                "Run ./build.sh and ./run.sh or pass a local image directory"
             )
         digest = reference.read_text().strip().rpartition("@sha256:")[2]
         if not re.fullmatch("[0-9a-f]{64}", digest):
@@ -24,6 +24,6 @@ def resolve_image(image: str | Path | None) -> Path:
     for name in ("manifest.json", "image.qcow2"):
         if not (directory / name).is_file():
             raise FileNotFoundError(
-                f"Missing {name} in {directory}. Import the image with ./run.zsh"
+                f"Missing {name} in {directory}. Import the image with ./run.sh"
             )
     return directory.resolve()

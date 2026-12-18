@@ -1,11 +1,11 @@
-#!/bin/zsh
+#!/bin/bash
 # Rebuild the single-version ARM image from public GHCR layers.
 set -euo pipefail
-cd "${0:A:h}"
+cd -P -- "$(dirname "${BASH_SOURCE[0]}")"
 for tool in node jq openssl bsdtar curl; do
   command -v "$tool" >/dev/null || { echo "Missing $tool" >&2; exit 1; }
 done
-manifest=upstream/arm64.json
+manifest=codex-universal-arm64.json
 sha() { openssl dgst -sha256 -r "$1" | cut -d' ' -f1; }
 if [[ $(sha "$manifest") != 243822ac2ff9af81579d561383e55f7468825ee60d171b5ed98a5516592b349a ]]; then
   echo "Upstream manifest digest mismatch" >&2

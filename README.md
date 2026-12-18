@@ -16,15 +16,15 @@ On an Apple M4, the installed wheels reached **first request dispatch in 245 ms*
 
 ## Prepare the image
 
-The [Quicksand](https://github.com/microsoft/quicksand) VM uses a local ARM64 disk derived from [OpenAI’s Codex reference image](https://github.com/openai/codex-universal). The build has been tested on Apple Silicon. You need uv, zsh, Node.js 22, jq, bsdtar, openssl, curl, internet access and at least **35 GiB of free disk space**. The build and runtime work without a Docker daemon.
+The [Quicksand](https://github.com/microsoft/quicksand) VM uses a local ARM64 disk derived from [OpenAI’s Codex reference image](https://github.com/openai/codex-universal). The build has been tested on Apple Silicon. You need uv, Bash, Node.js 22, jq, bsdtar, openssl, curl, internet access and at least **35 GiB of free disk space**. The build and runtime work without a Docker daemon.
 
 ```sh
 git clone https://github.com/tylerpayne/quicksand-codex.git
 cd quicksand-codex
 uv sync --locked --all-packages
 source .venv/bin/activate
-./build.zsh
-./run.zsh
+./build.sh
+./run.sh
 ```
 
 The first launch imports the image through a temporary loopback registry. The Python package finds the converted disk in `.work/` when run from the checkout. To use a prepared disk elsewhere, pass `--image` or set `QUICKSAND_CODEX_IMAGE` to the directory containing `manifest.json` and `image.qcow2`.
@@ -99,12 +99,12 @@ Use `poe format` to format Python and `pre-commit install` to enable the local c
 
 ## Image and existing scripts
 
-The [pinned manifest](upstream/arm64.json) has 24 layers with 31.02 GB of regular file data before merging. The Quicksand importer counts that data across layers against a 16 GiB limit. The recipe verifies downloads and repacks affected layers with one version of each toolchain, removing temporary PHP build files. It preserves the upstream entrypoint. The resulting **8.56 GB** of file data fits in **3.09 GB** of compressed layers. The images stay on your machine.
+The [pinned manifest](codex-universal-arm64.json) has 24 layers with 31.02 GB of regular file data before merging. The Quicksand importer counts that data across layers against a 16 GiB limit. The recipe verifies downloads and repacks affected layers with one version of each toolchain, removing temporary PHP build files. It preserves the upstream entrypoint. The resulting **8.56 GB** of file data fits in **3.09 GB** of compressed layers. The images stay on your machine.
 
 ```sh
-./run.zsh python - < scripts/probe.py
-./run.zsh /opt/entrypoint.sh -c 'node --version && rustc --version'
-./measure.zsh
+./run.sh python - < scripts/probe.py
+./run.sh /opt/entrypoint.sh -c 'node --version && rustc --version'
+./measure.sh
 ```
 
 The last command repeats the original VM startup comparison. Two exploratory trials with default networking left QEMU processes running after shutdown. The [shutdown notes](results/README.md#shutdown-observation) describe cleanup and the separate network-disabled runs. Once all guests have exited, you can remove `.work/` to release the generated image and caches.

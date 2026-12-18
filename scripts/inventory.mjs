@@ -3,7 +3,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, writeFileSync, readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 export const read = (name) => JSON.parse(readFileSync(name, "utf8"));
-export const manifest = read("upstream/arm64.json");
+export const manifest = read("codex-universal-arm64.json");
 export const source = (id) => ".work/source/" + id + ".gz";
 export function scan(file) {
   const table = execFileSync("bsdtar", ["-tvf", file], {

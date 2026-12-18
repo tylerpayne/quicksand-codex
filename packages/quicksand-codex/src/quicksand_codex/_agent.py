@@ -1,26 +1,39 @@
-"""Stateful Responses conversations controlled by the host application."""
+"""Host-side agent composition and multi-turn Responses conversations."""
 
 import asyncio
-from collections.abc import Callable
-from typing import cast
+from collections.abc import AsyncGenerator, Callable
+from contextlib import (
+    AbstractAsyncContextManager,
+    AsyncExitStack,
+    asynccontextmanager,
+    nullcontext,
+)
+from types import TracebackType
+from typing import Self
 
-from openai import AsyncOpenAI, omit
+from openai import AsyncOpenAI
 from openai.types.responses import (
     CompactedResponse,
     Response,
     ResponseComputerToolCall,
     ResponseFunctionToolCall,
     ResponseInputParam,
-    ResponseOutputItem,
     ResponseStreamEvent,
     ResponseTextConfigParam,
 )
-from openai.types.responses.response_input_param import ResponseInputItemParam
-from quicksand import Sandbox
 
-from ._desktop import Desktop
-from ._tools import call_function, tools
-from ._types import AgentOptions, AgentTurn, CompactionWindow
+from . import _responses
+from ._client import host_client
+from ._sandbox import CodexSandbox
+from ._tools import call_tool
+from ._types import (
+    DEFAULT_MODEL,
+    AgentOptions,
+    AgentTurn,
+    ComputerToolMode,
+    Effort,
+    Summary,
+)
 
 _SYSTEM = (
     "Work only in the disposable Linux VM. Use execute for guest commands. "
@@ -29,7 +42,7 @@ _SYSTEM = (
     "Verify the result before reporting success."
 )
 _DESKTOP = (
-    " The computer tool controls the same VM's 1280x800 X11 desktop. "
+    " The {tool} tool controls the same VM's 1280x800 X11 desktop. "
     "Inspect a screenshot before acting. Use screenshot pixel coordinates. "
     "The shell shares DISPLAY=:99. GUI apps include xterm, mousepad and netsurf-gtk."
 )
@@ -41,19 +54,14 @@ def validate_prompt(prompt: str) -> None:
         raise ValueError("A nonempty prompt of at most 65536 characters is required")
 
 
-def _replay(output: list[ResponseOutputItem]) -> ResponseInputParam:
-    """Serialize SDK items for replay, preserving encrypted state and message phases."""
-    # The SDK exposes distinct TypedDict input and model output types for the
-    # same wire items. Preserve all fields the service actually returned.
-    return [cast(ResponseInputItemParam, item.to_dict()) for item in output]
-
-
 class CodexAgent:
-    """One host-side conversation bound to a running guest."""
+    """A host conversation with a sandbox for shell and desktop tools."""
 
-    _vm: Sandbox
-    _desktop: Desktop | None
-    _client: AsyncOpenAI
+    _sandbox: CodexSandbox
+    _client: AsyncOpenAI | None
+    _resources: AsyncExitStack | None
+    _closed: bool
+    _dry_run: bool
     _options: AgentOptions
     _instructions: str
     _history: ResponseInputParam
@@ -62,116 +70,129 @@ class CodexAgent:
 
     def __init__(
         self,
-        vm: Sandbox,
-        client: AsyncOpenAI,
-        options: AgentOptions,
+        sandbox: CodexSandbox | None = None,
         *,
-        desktop: Desktop | None = None,
+        client: AsyncOpenAI | None = None,
+        model: str = DEFAULT_MODEL,
+        instructions: str = "",
+        computer_tool: ComputerToolMode = "native",
+        reasoning_summary: Summary | None = None,
+        prompt_cache_key: str | None = None,
+        reasoning_effort: Effort = "none",
+        compact_threshold: int | None = 100_000,
+        max_tool_calls: int = 12,
+        max_output_tokens: int = 4096,
+        timeout: float = 180,
+        dry_run: bool = False,
     ) -> None:
-        """Use sandbox.agent() to attach a conversation to a guest."""
-        self._vm = vm
+        """Compose a conversation with a new or running sandbox.
+
+        Use async with to start an idle sandbox and reuse a host client across
+        turns. A running sandbox and a supplied client remain caller-owned.
+        Without an explicit sandbox the agent uses a headless CodexSandbox.
+        """
+        if client is not None and dry_run:
+            raise ValueError("A custom client cannot be combined with dry_run")
+        self._options = AgentOptions(
+            model=model,
+            instructions=instructions,
+            computer_tool=computer_tool,
+            reasoning_summary=reasoning_summary,
+            prompt_cache_key=prompt_cache_key,
+            reasoning_effort=reasoning_effort,
+            compact_threshold=compact_threshold,
+            max_tool_calls=max_tool_calls,
+            max_output_tokens=max_output_tokens,
+            timeout=timeout,
+        )
+        self._sandbox = sandbox if sandbox is not None else CodexSandbox()
         self._client = client
-        self._options = options
-        self._desktop = desktop
+        self._dry_run = dry_run
+        self._resources = None
+        self._closed = False
         self._history = []
         self._lock = asyncio.Lock()
         self._last_response = None
+        tool = "desktop" if computer_tool == "function" else "computer"
         self._instructions = (
-            _SYSTEM + (_DESKTOP if desktop else "") + "\n" + options.instructions
+            _SYSTEM
+            + (_DESKTOP.format(tool=tool) if self.sandbox.desktop is not None else "")
+            + "\n"
+            + instructions
         ).strip()
 
     @property
+    def sandbox(self) -> CodexSandbox:
+        """Return the guest used by this agent's tools."""
+        return self._sandbox
+
+    @property
     def last_response(self) -> Response | None:
-        """Return the final raw SDK response from the last successful turn."""
+        """Return the final SDK response from the most recent successful turn."""
         return self._last_response
 
-    def _check_active(self) -> None:
-        """Fail before contacting the model if the guest has gone away."""
-        if not self._vm.is_running or self._client.is_closed():
-            raise RuntimeError("The agent needs a running sandbox and open host client")
+    def _client_context(self) -> AbstractAsyncContextManager[AsyncOpenAI]:
+        """Borrow an existing client or create a scoped one on the host."""
+        if self._client is None:
+            return host_client(dry_run=self._dry_run)
+        if self._client.is_closed():
+            raise RuntimeError("The host client is closed")
+        return nullcontext(self._client)
 
-    async def compact(self) -> CompactedResponse:
-        """Explicitly compact completed turns without changing the VM's filesystem."""
+    async def __aenter__(self) -> Self:
+        """Start only the resources needed for this conversation."""
+        async with self._lock, AsyncExitStack() as resources:
+            if self._closed or self._resources is not None:
+                raise RuntimeError("Agent context is already active or closed")
+            client = await resources.enter_async_context(self._client_context())
+            if not self.sandbox.is_running:
+                await resources.enter_async_context(self.sandbox)
+            self._client = client
+            self._resources = resources.pop_all()
+            return self
+
+    async def __aexit__(
+        self,
+        exc_type: type[BaseException] | None,
+        exc: BaseException | None,
+        tb: TracebackType | None,
+    ) -> None:
+        """Wait for the current turn, then release only resources we acquired."""
+        async with self._lock:
+            if self._resources is not None:
+                resources, self._resources = self._resources, None
+                self._closed = True
+                await resources.__aexit__(exc_type, exc, tb)
+
+    def _check_active(self) -> None:
+        """Fail before dispatch if the agent or its sandbox is unavailable."""
+        if self._closed:
+            raise RuntimeError("The agent is closed")
+        if not self.sandbox.is_running:
+            raise RuntimeError(
+                "Use async with CodexAgent(...) or supply a running sandbox"
+            )
+
+    @asynccontextmanager
+    async def _turn(self) -> AsyncGenerator[AsyncOpenAI]:
+        """Serialize turns and close temporary clients for standalone calls."""
         async with self._lock, asyncio.timeout(self._options.timeout):
             self._check_active()
+            async with self._client_context() as client:
+                yield client
+
+    async def compact(self) -> CompactedResponse:
+        """Compact completed turns without changing the sandbox's files or windows."""
+        async with self._turn() as client:
             if not self._history:
                 raise ValueError("No conversation to compact")
-            raw = await self._client.responses.with_raw_response.compact(
+            result, self._history = await _responses.compact(
+                client,
+                self._history,
                 model=self._options.model,
-                input=self._history,
                 instructions=self._instructions,
             )
-            result = raw.parse()
-            # SDK 2.54 models compacted user inputs as assistant output. Decode
-            # the actual wire window so input_text and any extra fields survive.
-            window = CompactionWindow.model_validate_json(raw.content)
-            if not any(
-                item.type == "compaction" and item.encrypted_content
-                for item in window.output
-            ):
-                raise RuntimeError("Compaction did not return a replacement window")
-            # Standalone compaction returns a complete window, including any
-            # retained user items. Unlike automatic compaction it must not be pruned.
-            self._history = [
-                cast(ResponseInputItemParam, item.model_dump(exclude_unset=True))
-                for item in window.output
-            ]
             return result
-
-    async def _request(
-        self,
-        history: ResponseInputParam,
-        *,
-        allow_tools: bool,
-        on_text: Callable[[str], None] | None,
-        on_event: Callable[[ResponseStreamEvent], None] | None,
-        text: ResponseTextConfigParam | None,
-    ) -> Response:
-        """Consume a complete result, streaming text only when requested."""
-        options = self._options
-        self._check_active()
-        reply = await self._client.responses.create(
-            model=options.model,
-            instructions=self._instructions,
-            input=history,
-            store=False,
-            include=["reasoning.encrypted_content"],
-            reasoning={
-                "effort": options.reasoning_effort,
-                "summary": options.reasoning_summary,
-            }
-            if options.reasoning_summary
-            else {"effort": options.reasoning_effort},
-            prompt_cache_key=options.prompt_cache_key or omit,
-            tools=tools(desktop=self._desktop is not None),
-            parallel_tool_calls=False,
-            tool_choice="auto" if allow_tools else "none",
-            max_output_tokens=options.max_output_tokens,
-            context_management=[
-                {"type": "compaction", "compact_threshold": options.compact_threshold}
-            ]
-            if options.compact_threshold is not None
-            else omit,
-            text=text if text is not None else omit,
-            stream=on_text is not None or on_event is not None,
-        )
-        if isinstance(reply, Response):
-            return reply
-        async with reply:
-            async for event in reply:
-                if on_event is not None:
-                    on_event(event)
-                if event.type == "response.output_text.delta" and on_text is not None:
-                    on_text(event.delta)
-                elif (
-                    event.type == "response.completed"
-                    or event.type == "response.incomplete"
-                    or event.type == "response.failed"
-                ):
-                    return event.response
-                elif event.type == "error":
-                    raise RuntimeError("Responses stream reported an error")
-        raise RuntimeError("Responses stream ended before completion")
 
     async def send(
         self,
@@ -200,14 +221,19 @@ class CodexAgent:
             The answer, usage and tool counts across this turn's requests.
         """
         validate_prompt(prompt)
-        async with self._lock, asyncio.timeout(self._options.timeout):
+        async with self._turn() as client:
             history = self._history.copy()
             history.append({"role": "user", "content": prompt})
             inputs = outputs = compactions = 0
             budget = self._options.max_tool_calls
             for step in range(budget + 1):
-                response = await self._request(
+                self._check_active()
+                response = await _responses.request(
+                    client,
                     history,
+                    options=self._options,
+                    instructions=self._instructions,
+                    desktop=self.sandbox.desktop is not None,
                     allow_tools=step < budget,
                     on_text=on_text,
                     on_event=on_event,
@@ -231,7 +257,7 @@ class CodexAgent:
                         compactions += 1
                         history.clear()
                         window = response.output[index:]
-                history.extend(_replay(window))
+                history.extend(_responses.replay(window))
                 calls = [
                     item
                     for item in window
@@ -261,15 +287,11 @@ class CodexAgent:
                     raise RuntimeError(
                         "Unexpected parallel calls or tool budget exhausted"
                     )
-                call = calls[0]
-                if isinstance(call, ResponseFunctionToolCall):
-                    history.append(
-                        await call_function(
-                            self._vm, call, desktop=self._desktop is not None
-                        )
+                history.append(
+                    await call_tool(
+                        self.sandbox,
+                        calls[0],
+                        computer_tool=self._options.computer_tool,
                     )
-                elif self._desktop is not None:
-                    history.append(await self._desktop.handle(call))
-                else:
-                    raise RuntimeError("Desktop access is disabled")
+                )
             raise RuntimeError("Tool budget exhausted")

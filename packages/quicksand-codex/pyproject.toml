@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "quicksand-codex"
-version = "0.2.0"
+version = "0.3.0"
 description = "Run host-side Responses agents with a disposable Codex Linux shell and desktop."
 requires-python = ">=3.12"
 readme = "README.md"

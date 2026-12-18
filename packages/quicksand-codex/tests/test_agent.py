@@ -9,16 +9,17 @@ import httpx
 import pytest
 from openai import AsyncOpenAI
 from quicksand import ExecuteResult
-from quicksand_codex import CodexSandbox
+from quicksand_codex import CodexAgent, CodexSandbox, Desktop
 
 MESSAGE = '{"id":"msg_a","type":"message","role":"assistant","status":"completed","content":[{"type":"output_text","text":"done","annotations":[]}]}'
 EXECUTE = r'{"id":"fc_a","type":"function_call","call_id":"cmd","status":"completed","name":"execute","arguments":"{\"command\":\"echo hi\",\"cwd\":\"/tmp\"}"}'
 COMPACT = '{"id":"cmp_a","type":"compaction","encrypted_content":"opaque"}'
 SCREEN = '{"id":"cu_a","type":"computer_call","call_id":"screen","status":"completed","pending_safety_checks":[],"actions":[{"type":"screenshot"}]}'
+DESKTOP = r'{"id":"fc_d","type":"function_call","call_id":"desk","status":"completed","name":"desktop","arguments":"{\"actions\":[{\"type\":\"screenshot\"}]}"}'
 
 
 class _Running(CodexSandbox):
-    """Expose the public agent factory with no hypervisor."""
+    """Provide a running sandbox without a hypervisor."""
 
     @property
     def is_running(self) -> bool:
@@ -85,7 +86,8 @@ def test_execute_follow_up_and_isolation(vm: CodexSandbox) -> None:
 
     async def run() -> None:
         async with _client(answer) as client:
-            agent = vm.agent(
+            agent = CodexAgent(
+                sandbox=vm,
                 client=client,
                 model="test",
                 max_tool_calls=1,
@@ -107,7 +109,9 @@ def test_execute_follow_up_and_isolation(vm: CodexSandbox) -> None:
                 assert execute.await_args.kwargs["env"] is None
                 assert agent.last_response and agent.last_response.id == "resp_a"
                 await agent.send("next")
-                await vm.agent(client=client, compact_threshold=None).send("separate")
+                await CodexAgent(
+                    sandbox=vm, client=client, compact_threshold=None
+                ).send("separate")
             assert not client.is_closed()
 
     asyncio.run(run())
@@ -127,6 +131,67 @@ def test_execute_follow_up_and_isolation(vm: CodexSandbox) -> None:
     assert (
         b"secret-prompt" not in independent and b"context_management" not in independent
     )
+
+
+def test_desktop_function_and_compaction(vm: CodexSandbox) -> None:
+    """Send the guest PNG through a function and replay the compacted window."""
+    packets: list[bytes] = []
+    vm.desktop = Desktop(vm)
+
+    def answer(request: httpx.Request) -> httpx.Response:
+        packets.append(request.content)
+        if len(packets) == 1:
+            return _response(DESKTOP)
+        return _response(MESSAGE, COMPACT)
+
+    async def run() -> None:
+        async with _client(answer) as client:
+            agent = CodexAgent(
+                sandbox=vm,
+                client=client,
+                model="openai/gpt-6-luna",
+                computer_tool="function",
+            )
+            with patch.object(Desktop, "screenshot", return_value=b"png") as shot:
+                turn = await agent.send("inspect")
+                assert turn.text == "done" and turn.compactions == 1
+                assert turn.tool_calls == 1 and turn.requests == 2
+                shot.assert_awaited_once()
+                await agent.send("continue")
+
+    asyncio.run(run())
+    first, result, followup = packets
+    assert b'"model":"openai/gpt-6-luna"' in first
+    assert b'"name":"desktop"' in first and b'"type":"computer"' not in first
+    assert (
+        b'"strict":false' not in first and b'"additionalProperties":true' not in first
+    )
+    assert b'"type":"function_call_output","call_id":"desk"' in result
+    assert b'"type":"input_image"' in result and b"data:image/png;base64,cG5n" in result
+    assert b'"encrypted_content":"opaque"' in followup and b"data:image" not in followup
+
+
+def test_reject_mixed_desktop_tools(vm: CodexSandbox) -> None:
+    """Never dispatch an unadvertised desktop protocol or a disabled desktop."""
+
+    async def run() -> None:
+        async with _client(lambda _: _response(DESKTOP)) as client:
+            with pytest.raises(RuntimeError, match="unavailable"):
+                await CodexAgent(
+                    sandbox=vm, client=client, computer_tool="function"
+                ).send("look")
+            vm.desktop = Desktop(vm)
+            with pytest.raises(RuntimeError, match="unavailable"):
+                await CodexAgent(sandbox=vm, client=client).send("look")
+        async with _client(lambda _: _response(SCREEN)) as client:
+            with pytest.raises(RuntimeError, match="disabled"):
+                await CodexAgent(
+                    sandbox=vm, client=client, computer_tool="function"
+                ).send("look")
+
+    with patch.object(Desktop, "apply_actions") as act:
+        asyncio.run(run())
+        act.assert_not_called()
 
 
 def test_both_compaction_modes(vm: CodexSandbox) -> None:
@@ -151,7 +216,7 @@ def test_both_compaction_modes(vm: CodexSandbox) -> None:
 
     async def run() -> None:
         async with _client(answer) as client:
-            agent = vm.agent(client=client)
+            agent = CodexAgent(sandbox=vm, client=client)
             with pytest.raises(ValueError, match="No conversation"):
                 await agent.compact()
             assert (await agent.send("original")).compactions == 1
@@ -195,7 +260,7 @@ def test_reject_unsafe_requests(
 
     async def run() -> None:
         async with _client(answer) as client:
-            agent = vm.agent(client=client, max_tool_calls=budget)
+            agent = CodexAgent(sandbox=vm, client=client, max_tool_calls=budget)
             with patch.object(vm, "execute", new_callable=AsyncMock) as execute:
                 with pytest.raises(RuntimeError, match=message):
                     await agent.send("failed-turn")
@@ -214,7 +279,7 @@ def test_partial_results_never_execute(vm: CodexSandbox) -> None:
         async with _client(lambda _: _response(EXECUTE, status="incomplete")) as client:
             with patch.object(vm, "execute", new_callable=AsyncMock) as execute:
                 with pytest.raises(RuntimeError, match="incomplete"):
-                    await vm.agent(client=client).send("task")
+                    await CodexAgent(sandbox=vm, client=client).send("task")
                 execute.assert_not_called()
 
     asyncio.run(run())
@@ -233,7 +298,7 @@ def test_stream_ends_early(vm: CodexSandbox) -> None:
                 text='data: {"type":"response.output_text.delta","delta":"partial"}\n\n',
             )
         ) as client:
-            agent = vm.agent(client=client)
+            agent = CodexAgent(sandbox=vm, client=client)
             with pytest.raises(RuntimeError, match="ended before"):
                 await agent.send(
                     "task",

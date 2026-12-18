@@ -1,11 +1,30 @@
-"""Expose two bounded guest operations to a Responses agent."""
+"""Expose bounded guest operations to a Responses agent."""
 
-from openai.types.responses import ResponseFunctionToolCall, ToolParam
-from openai.types.responses.response_input_param import FunctionCallOutput
+from typing import TYPE_CHECKING
+
+from openai.types.responses import (
+    ResponseComputerToolCall,
+    ResponseFunctionToolCall,
+    ToolParam,
+)
+from openai.types.responses.response_input_param import (
+    ComputerCallOutput,
+    FunctionCallOutput,
+)
 from pydantic import ValidationError
 from quicksand import Sandbox
 
-from ._types import CommandOutput, Execute, GetRuntime, Runtime
+from ._types import (
+    CommandOutput,
+    ComputerToolMode,
+    DesktopActions,
+    Execute,
+    GetRuntime,
+    Runtime,
+)
+
+if TYPE_CHECKING:
+    from ._sandbox import CodexSandbox
 
 DISPLAY_ENV = {"DISPLAY": ":99", "XDG_RUNTIME_DIR": "/run/quicksand-desktop"}
 
@@ -31,7 +50,7 @@ class Capture:
         self.value += chunk[:remaining]
 
 
-def tools(*, desktop: bool) -> list[ToolParam]:
+def tools(*, desktop: bool, computer_tool: ComputerToolMode) -> list[ToolParam]:
     """Describe the exact operations the host is prepared to handle."""
     available: list[ToolParam] = [
         {
@@ -54,7 +73,25 @@ def tools(*, desktop: bool) -> list[ToolParam]:
             },
         },
     ]
-    if desktop:
+    if desktop and computer_tool == "function":
+        # SDK output models allow extra fields. Strict function tools require
+        # closed objects and explicit nulls for optional modifier keys.
+        schema = DesktopActions.model_json_schema()
+        for action in schema["$defs"].values():
+            action["additionalProperties"] = False
+            action["required"] = list(action["properties"])
+            for field in action["properties"].values():
+                field.pop("default", None)
+        available.append(
+            {
+                "type": "function",
+                "name": "desktop",
+                "description": "Control the guest desktop. Start with a screenshot. Each batch returns a fresh screenshot. Use screen pixels for coordinates and one keypress per chord. Set keys to null for an unmodified click.",
+                "strict": True,
+                "parameters": schema,
+            }
+        )
+    elif desktop:
         available.append({"type": "computer"})
     return available
 
@@ -80,17 +117,34 @@ async def execute(vm: Sandbox, args: Execute, *, desktop: bool) -> CommandOutput
     )
 
 
-async def call_function(
-    vm: Sandbox, call: ResponseFunctionToolCall, *, desktop: bool
-) -> FunctionCallOutput:
-    """Validate the tool name and parameters without reflecting arbitrary attributes."""
+async def call_tool(
+    vm: "CodexSandbox",
+    call: ResponseFunctionToolCall | ResponseComputerToolCall,
+    *,
+    computer_tool: ComputerToolMode,
+) -> FunctionCallOutput | ComputerCallOutput:
+    """Run only tools enabled for this sandbox and host-selected protocol."""
+    if isinstance(call, ResponseComputerToolCall):
+        if vm.desktop is None or computer_tool != "native":
+            raise RuntimeError("Native computer calls are disabled")
+        return await vm.desktop.handle(call)
     if not call.call_id or call.status not in (None, "completed") or call.namespace:
         raise RuntimeError("Invalid or incomplete guest function call")
     try:
         match call.name:
             case "execute":
                 args = Execute.model_validate_json(call.arguments, strict=True)
-                result = await execute(vm, args, desktop=desktop)
+                result = await execute(vm, args, desktop=vm.desktop is not None)
+            case "desktop" if vm.desktop is not None and computer_tool == "function":
+                batch = DesktopActions.model_validate_json(call.arguments, strict=True)
+                url = await vm.desktop.apply_actions(batch.actions)
+                return {
+                    "type": "function_call_output",
+                    "call_id": call.call_id,
+                    "output": [
+                        {"type": "input_image", "image_url": url, "detail": "high"}
+                    ],
+                }
             case "get_runtime":
                 GetRuntime.model_validate_json(call.arguments, strict=True)
                 probe = await execute(

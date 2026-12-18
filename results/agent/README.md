@@ -1,6 +1,6 @@
 # Historical guest-agent measurements
 
-These results describe the [0.1.0 guest agent](https://github.com/tylerpayne/quicksand-codex/blob/5a384b5d94e38a36b48eee736f42b2d49bc72668/README.md). See [the current host-side agent](../host/README.md) for version 0.2.0.
+These results describe the [0.1.0 guest agent](https://github.com/tylerpayne/quicksand-codex/blob/5a384b5d94e38a36b48eee736f42b2d49bc72668/README.md). See the [host-side agent measurements](../host/README.md) for version 0.2.0.
 
 The benchmark starts a fresh local Linux VM for every prompt. The guest runs a small Node.js agent and the Python host handles HTTPS. The question is how long it takes to **initiate the first model request**. Model generation, time to first token and shutdown happen after the timer stops.
 

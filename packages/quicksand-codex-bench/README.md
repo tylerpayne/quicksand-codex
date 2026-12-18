@@ -15,6 +15,6 @@ Offline runs start ten fresh VMs sequentially, using the real SDK with a local H
 
 The billed `--live` option uses the host’s `OPENAI_API_KEY`. It defaults to one trial, with at most two requests headless or three on the desktop, and 256 output tokens per request. Both modes accept `--prompt`, `--model` and `--image`.
 
-The parent starts its timer before spawning the CLI. The child starts a second timer at entry to `CodexSandbox.launch()`. Both use the same host monotonic clock and stop at the first HTTPX request hook. Live runs also measure the first completed request body write. A sample is saved after the turn succeeds, the CLI exits and the harness checks for leftover QEMU processes.
+The parent starts its timer before spawning the CLI. The child starts a second timer at entry to `quicksand_codex.run_once()`. Both use the same host monotonic clock and stop at the first HTTPX request hook. Live runs also measure the first completed request body write. A sample is saved after the turn succeeds, the CLI exits and the harness checks for leftover QEMU processes.
 
 CSVs omit prompts, answers, secrets and host paths. Existing files are never overwritten. Completed trials survive an interrupted series. `--summary` checks trial numbers, boot IDs, modes, tool counts and timing order without starting any VMs. [Published measurements](https://github.com/tylerpayne/quicksand-codex/tree/main/results/host)

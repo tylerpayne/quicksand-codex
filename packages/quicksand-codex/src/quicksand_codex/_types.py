@@ -3,9 +3,11 @@
 from typing import Literal
 from uuid import UUID
 
+from openai.types.responses.computer_action import ComputerAction
 from pydantic import BaseModel, ConfigDict, Field, JsonValue, field_validator
 
 DEFAULT_MODEL = "gpt-6-luna"
+type ComputerToolMode = Literal["native", "function"]
 type Summary = Literal["auto", "concise", "detailed"]
 type Effort = Literal["none", "minimal", "low", "medium", "high", "xhigh", "max"]
 
@@ -58,8 +60,13 @@ class FixtureRequest(BaseModel):
 class AgentOptions(_Record):
     """Host-owned settings stay fixed across all turns on one agent."""
 
-    model: str = Field(default=DEFAULT_MODEL, pattern=r"^[a-zA-Z0-9._:-]{1,128}$")
+    model: str = Field(
+        default=DEFAULT_MODEL,
+        max_length=128,
+        pattern=r"^(?:[a-zA-Z0-9_-]+/)?[a-zA-Z0-9._:-]+$",
+    )
     instructions: str = ""
+    computer_tool: ComputerToolMode = "native"
     reasoning_effort: Effort = "none"
     reasoning_summary: Summary | None = None
     prompt_cache_key: str | None = Field(default=None, min_length=1, max_length=64)
@@ -67,6 +74,12 @@ class AgentOptions(_Record):
     max_tool_calls: int = Field(default=12, ge=0, le=100)
     max_output_tokens: int = Field(default=4096, ge=16)
     timeout: float = Field(default=180, gt=0, allow_inf_nan=False)
+
+
+class DesktopActions(_Record):
+    """Batch of guest actions for Responses gateways with function tools."""
+
+    actions: list[ComputerAction] = Field(min_length=1, max_length=32)
 
 
 class GetRuntime(_Record):

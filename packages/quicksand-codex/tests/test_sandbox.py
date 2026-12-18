@@ -7,7 +7,7 @@ from unittest.mock import AsyncMock
 
 import pytest
 from quicksand import PullPolicy
-from quicksand_codex import CodexSandbox
+from quicksand_codex import CodexSandbox, run_once
 from quicksand_codex._image import resolve_image
 
 
@@ -57,9 +57,9 @@ def test_requires_key_and_prompt(monkeypatch: pytest.MonkeyPatch) -> None:
     """Reject missing inputs before touching any VM."""
     monkeypatch.delenv("OPENAI_API_KEY", raising=False)
     with pytest.raises(RuntimeError, match="OPENAI_API_KEY"):
-        asyncio.run(CodexSandbox.launch("hello"))
+        asyncio.run(run_once("hello"))
     with pytest.raises(ValueError, match="nonempty"):
-        asyncio.run(CodexSandbox.launch("  ", dry_run=True))
+        asyncio.run(run_once("  ", dry_run=True))
 
 
 @pytest.mark.parametrize("stage", ["start", "execute"])
@@ -72,7 +72,7 @@ def test_cleanup_on_error(
     monkeypatch.setattr(CodexSandbox, stage, AsyncMock(side_effect=RuntimeError(stage)))
     monkeypatch.setattr(CodexSandbox, "stop", stop)
     with pytest.raises(RuntimeError, match=stage):
-        asyncio.run(CodexSandbox.launch("hello", image=image, dry_run=True))
+        asyncio.run(run_once("hello", image=image, dry_run=True))
     stop.assert_awaited_once()
 
 
@@ -81,9 +81,7 @@ def test_real_guest() -> None:
     image = os.environ.get("QUICKSAND_CODEX_TEST_IMAGE")
     if not image:
         pytest.skip("Set QUICKSAND_CODEX_TEST_IMAGE to run a local VM")
-    run = asyncio.run(
-        CodexSandbox.launch('Explain "this"\n🚀', image=image, dry_run=True)
-    )
+    run = asyncio.run(run_once('Explain "this"\n🚀', image=image, dry_run=True))
     assert run.requests == 2 and run.tool_calls == 1
     assert '"os":"linux"' in run.text
     assert run.vm_ready_ms > 0 and run.first_request_ms > run.vm_ready_ms

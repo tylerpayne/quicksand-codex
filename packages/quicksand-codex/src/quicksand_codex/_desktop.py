@@ -197,12 +197,23 @@ class Desktop:
             raise ValueError("Expected a completed, batched computer call")
         if not call.call_id:
             raise ValueError("Missing computer call ID")
-        if not 1 <= len(call.actions) <= 32:
+        return {
+            "type": "computer_call_output",
+            "call_id": call.call_id,
+            "output": {
+                "type": "computer_screenshot",
+                "image_url": await self.apply_actions(call.actions),
+            },
+        }
+
+    async def apply_actions(self, actions: list[ComputerAction]) -> str:
+        """Validate and apply one batch, returning a PNG data URL of the guest."""
+        if not 1 <= len(actions) <= 32:
             raise ValueError("Expected 1 to 32 desktop actions per batch")
         try:
             commands = [
                 _command(_ACTION.validate_python(item.to_dict(), strict=True))
-                for item in call.actions
+                for item in actions
             ]
         except ValidationError as exc:
             raise ValueError("Invalid computer action") from exc
@@ -231,11 +242,4 @@ class Desktop:
                 raise RuntimeError(f"Guest desktop action failed ({argv[0]})")
         await asyncio.sleep(0.12)
         data = base64.b64encode(await self.screenshot()).decode("ascii")
-        return {
-            "type": "computer_call_output",
-            "call_id": call.call_id,
-            "output": {
-                "type": "computer_screenshot",
-                "image_url": f"data:image/png;base64,{data}",
-            },
-        }
+        return f"data:image/png;base64,{data}"

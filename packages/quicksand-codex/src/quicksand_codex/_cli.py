@@ -9,7 +9,7 @@ import httpx
 from openai import OpenAIError
 from pydantic import ValidationError
 
-from ._sandbox import CodexSandbox
+from ._run import run_once
 from ._types import DEFAULT_MODEL
 
 LOG = logging.getLogger(__name__)
@@ -67,7 +67,7 @@ def main() -> int:
         logging.getLogger(name).setLevel(logging.WARNING)
     try:
         result = asyncio.run(
-            CodexSandbox.launch(
+            run_once(
                 args.prompt,
                 image=args.image,
                 model=args.model,

@@ -608,7 +608,7 @@ wheels = [
 
 [[package]]
 name = "quicksand-codex"
-version = "0.2.0"
+version = "0.3.0"
 source = { editable = "packages/quicksand-codex" }
 dependencies = [
     { name = "httpx" },
@@ -629,7 +629,7 @@ requires-dist = [
 
 [[package]]
 name = "quicksand-codex-bench"
-version = "0.2.0"
+version = "0.3.0"
 source = { editable = "packages/quicksand-codex-bench" }
 dependencies = [
     { name = "pydantic" },

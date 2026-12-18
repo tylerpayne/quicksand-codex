@@ -8,7 +8,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 from openai.types.responses import ResponseComputerToolCall
 from quicksand import ExecuteResult, Sandbox
-from quicksand_codex import CodexSandbox, Desktop
+from quicksand_codex import CodexAgent, CodexSandbox, Desktop
 from quicksand_codex._desktop import _keys
 
 ACTIONS = r"""
@@ -103,7 +103,7 @@ def test_real_desktop() -> None:
             assert sandbox.config.network is False
             first = await sandbox.desktop.screenshot()
             assert first.startswith(b"\x89PNG")
-            agent = sandbox.agent(dry_run=True)
+            agent = CodexAgent(sandbox=sandbox, dry_run=True)
             parts: list[str] = []
             result = await agent.send("Use the terminal", on_text=parts.append)
             assert result.text == "".join(parts) == "Hello from the desktop"

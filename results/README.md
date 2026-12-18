@@ -1,6 +1,16 @@
 # VM startup benchmark
 
-This page describes the original 50 VM startup trials. The [agent benchmark](agent/README.md) measures a separate 30 launches through the first Responses request.
+The original 50 trials compared two cached images on an Apple M4. Each cell is the median of ten runs. Run `./measure.sh` to repeat the comparison.
+
+| What the timer includes | Codex-style ARM64 | Python 3.12 slim |
+| --- | ---: | ---: |
+| `await sandbox.start()` | **194 ms** | **184 ms** |
+| Start through Python returning its boot ID and version | 207 ms | 198 ms |
+| `uvx` launch through first Python output | 418 ms | 450 ms |
+| `uvx` through shutdown | **448 ms** | **481 ms** |
+| With the reference setup script and login shell | 702 ms | — |
+
+Each image used a different Python version, so the timings cannot isolate the effect of image size. For time to first model request, see the [host agent](host/README.md) and [earlier guest agent](agent/README.md) benchmarks.
 
 ## Environment
 
@@ -16,7 +26,7 @@ The [API harness](../scripts/boot.py) runs a fresh VM per sample after warming e
 
 The [CLI harness](../scripts/commands.mjs) launches a separate uvx process and streams [the probe](../scripts/probe.py) through stdin. `stdout_ms` ends at the first Python version line. `total_ms` ends when the process closes. Each of ten rounds runs both images directly and the larger image via `/opt/entrypoint.sh -c 'python -'`. The order reverses every round. There are 30 CLI samples and 20 API samples. Every run passed a process check outside the timed region.
 
-The two benchmark [first imports](imports.csv) each used a new Quicksand cache. Timing began after the loopback registry started serving the local layers and included image conversion, boot, Python execution and shutdown. Host filesystem caches were not flushed. A separate launcher smoke test during repository packaging took 85.67 s with a new Quicksand cache.
+Downloading 10.39 GB of layers took about 7½ minutes. After the build, the two [first imports](imports.csv) into empty Quicksand caches took 77.94 s and 55.64 s. Timing began after the loopback registry started serving the local layers and included image conversion, boot, Python execution and shutdown. Host filesystem caches were not flushed. A separate launcher smoke test during repository packaging took 85.67 s with a new Quicksand cache.
 
 The [summary](timings.json) reports the minimum, median and maximum. The median averages the fifth and sixth sorted values. Run `node scripts/summarize.mjs` from the project root to verify all the published aggregates.
 

@@ -1,0 +1,243 @@
+{
+  "0": {
+    "digest": "sha256:818154cda96df8bbb276b4f4339124da55756620a1037af15570bc95312850fa",
+    "diff": "sha256:d9a56420aee7ff835e0c05fc666d1237d40f0da5fe338738e651b01db4672a5d",
+    "entries": 3440,
+    "bytes": 100716216,
+    "size": 28875785,
+    "exclude": []
+  },
+  "1": {
+    "digest": "sha256:de113587f6050acf1c8cb940b7557ece6cfdac6cac2603631118829cb8b1a15a",
+    "diff": "sha256:9ab65a6d50cfbe373e16e9262d4846f2ad0f284c300de4388941829dc9052bd3",
+    "entries": 18072,
+    "bytes": 739625415,
+    "size": 254658651,
+    "exclude": []
+  },
+  "2": {
+    "digest": "sha256:ec59781ed96710ed75d0590d7dcd9962a608609aa5b2fd4a8405c66bc1cd083f",
+    "diff": "sha256:546ccb4d1812c140c1fc91630028f8226f3623da93bf9cb271f93c00e0cc6cdb",
+    "entries": 43,
+    "bytes": 76072828,
+    "size": 30903069,
+    "exclude": []
+  },
+  "3": {
+    "digest": "sha256:09140ffc4fb889d965a9feabdd800c3d7b85e216f27358dbe04ab095c5a489d0",
+    "diff": "sha256:22490eb05e0d2d7ef07743505633cc446082add5af678a67db5361b1a848b02c",
+    "entries": 8670,
+    "bytes": 944381559,
+    "size": 258990403,
+    "exclude": []
+  },
+  "4": {
+    "digest": "sha256:8295f25b60bbfb852eeb4d753f46efcace78574dbd56565c120280e750eb8d9f",
+    "diff": "sha256:13bd2b8d00bcdbc5743e696443236d4870b17130a91b54254932453deadb6cd2",
+    "entries": 11605,
+    "bytes": 364606092,
+    "size": 117772603,
+    "exclude": [
+      "root/.pyenv/versions/3.13.13",
+      "root/.pyenv/versions/3.12.13",
+      "root/.pyenv/versions/3.11.15",
+      "root/.pyenv/versions/3.10.20"
+    ]
+  },
+  "5": {
+    "digest": "sha256:b27e55d7b48b5a78a19228da7b109fc344922798669b3d45c6e8465705b19c7e",
+    "diff": "sha256:c5650544cb11263f5d580859c49685589bd852747e843406b07713aa9a3d913f",
+    "entries": 12873,
+    "bytes": 278457225,
+    "size": 89690389,
+    "exclude": [
+      "root/.pyenv/versions/3.13.13",
+      "root/.pyenv/versions/3.12.13",
+      "root/.pyenv/versions/3.11.15",
+      "root/.pyenv/versions/3.10.20"
+    ]
+  },
+  "6": {
+    "digest": "sha256:be0e699a602ca84b1eb29423d64632c7a225b611eea7bd4687a9c73666af83cf",
+    "diff": "sha256:6df1866b1115322d2c36e7888cca9e3bd0f474e7b69389b235fe2d7095e5436f",
+    "entries": 12180,
+    "bytes": 280352205,
+    "size": 89990102,
+    "exclude": [
+      "root/.nvm/versions/node/v22.22.2",
+      "root/.nvm/versions/node/v20.20.2",
+      "root/.nvm/versions/node/v18.20.8"
+    ]
+  },
+  "7": {
+    "digest": "sha256:40c66c201569bcdb38f119a0e3d50600bf4b8d948841324be0080012a01980c0",
+    "diff": "sha256:1b9fca9739976204708d5e9bf1bf0d63cb40a162a4ff41eb1dbfef647757becd",
+    "entries": 28,
+    "bytes": 94629797,
+    "size": 38081972,
+    "exclude": []
+  },
+  "8": {
+    "digest": "sha256:1965c10417f5e7c42238068c16e6f307a12a434615f42485db1a720ca52698a7",
+    "diff": "sha256:119b7fc05d4d9b0248e15394c7243cfa1fb67633c35124903df04ff912c192d7",
+    "entries": 1055,
+    "bytes": 560647062,
+    "size": 375341508,
+    "exclude": [
+      "root/.local/share/mise/installs/java/24.0.2",
+      "root/.local/share/mise/installs/java/23.0.2",
+      "root/.local/share/mise/installs/java/21.0.2",
+      "root/.local/share/mise/installs/java/22.0.2",
+      "root/.local/share/mise/installs/java/17.0.2"
+    ]
+  },
+  "9": {
+    "digest": "sha256:ce2a26dfdb5650667b516852283cc46821c240a1d6c421aefb1ac2371a5ad771",
+    "diff": "sha256:c634583b018535f35a9fa83d80beb0f414fb89454c9b9d5c9ed5387b75513bca",
+    "entries": 2308,
+    "bytes": 3500675725,
+    "size": 1228742943,
+    "exclude": [
+      "root/.local/share/swiftly/toolchains/6.3.1",
+      "root/.local/share/swiftly/toolchains/6.1.3",
+      "root/.local/share/swiftly/toolchains/5.10.1"
+    ]
+  },
+  "10": {
+    "digest": "sha256:14626927b5573d4ec177b10e6771ec26052fd4bd8f88c2107d7783f1e68875c5",
+    "diff": "sha256:d1b171d60c00370307d5454e1df6bac6df1f8746faac8ee21652179f2fcf1db8",
+    "entries": 229,
+    "bytes": 574243519,
+    "size": 202416834,
+    "exclude": [
+      "root/.rustup/toolchains/1.84.1-aarch64-unknown-linux-gnu",
+      "root/.rustup/toolchains/1.85.1-aarch64-unknown-linux-gnu",
+      "root/.rustup/toolchains/1.83.0-aarch64-unknown-linux-gnu",
+      "root/.rustup/toolchains/1.92.0-aarch64-unknown-linux-gnu",
+      "root/.rustup/toolchains/1.91.1-aarch64-unknown-linux-gnu",
+      "root/.rustup/toolchains/1.93.0-aarch64-unknown-linux-gnu",
+      "root/.rustup/toolchains/1.90.0-aarch64-unknown-linux-gnu",
+      "root/.rustup/toolchains/1.94.0-aarch64-unknown-linux-gnu",
+      "root/.rustup/toolchains/1.89.0-aarch64-unknown-linux-gnu",
+      "root/.rustup/toolchains/1.88.0-aarch64-unknown-linux-gnu",
+      "root/.rustup/toolchains/1.87.0-aarch64-unknown-linux-gnu",
+      "root/.rustup/toolchains/1.86.0-aarch64-unknown-linux-gnu"
+    ]
+  },
+  "11": {
+    "digest": "sha256:a501eccc4563f006be2d18417c7ebeedf886b3a9261c5b24fefb5c9a279e6089",
+    "diff": "sha256:a1a71dd45e60e2e656ecf4279678cd9bb35e0833e1446e3b8e6c2dbc00006729",
+    "entries": 3752,
+    "bytes": 123976664,
+    "size": 37697030,
+    "exclude": [
+      "root/.local/share/mise/installs/ruby/3.2.3",
+      "root/.local/share/mise/installs/ruby/3.3.8"
+    ]
+  },
+  "12": {
+    "digest": "sha256:00a3a35e8e364d59fb6ea564709a486db8c3a10f3db515688a1bc177da8940ff",
+    "diff": "sha256:9c10f3799eee25866c4acf6e03245b19141da904c718b041c91e519d2a61094c",
+    "entries": 512,
+    "bytes": 127262157,
+    "size": 41260766,
+    "exclude": []
+  },
+  "13": {
+    "digest": "sha256:000fb6a6387817c1154f8a32b641cb507512b85c251b5126b6650021dab2f57f",
+    "diff": "sha256:1b16ceada9a5f919827e06fae864016316770d406e1065276698bf1889c708f0",
+    "entries": 5,
+    "bytes": 5767320,
+    "size": 2405002,
+    "exclude": []
+  },
+  "14": {
+    "digest": "sha256:7e5a0166198b80a7bf91a8d18a10229443481bfd8ec8f58fc25db1147a500824",
+    "diff": "sha256:b080e4b757ced4802575a9cbbd1c0a3e9bcc6a79e61b3874098aab1b02de366e",
+    "entries": 16129,
+    "bytes": 237445282,
+    "size": 78155296,
+    "exclude": [
+      "root/.local/share/mise/installs/go/1.24.3",
+      "root/.local/share/mise/installs/go/1.23.8",
+      "root/.local/share/mise/installs/go/1.22.12"
+    ]
+  },
+  "15": {
+    "digest": "sha256:459cdb95c9761da4d01eec4ede629615f1d306d78057c4774e6469dfff8f8522",
+    "diff": "sha256:49e0a8ad1d5b296a0701aff7d81e0ace1a4e4ce7f6143624a09c4f935da73a0c",
+    "entries": 2037,
+    "bytes": 370154633,
+    "size": 138926901,
+    "exclude": [
+      "tmp/php-build",
+      "root/.phpenv/versions/8.4snapshot",
+      "root/.phpenv/versions/8.3snapshot",
+      "root/.phpenv/versions/8.2snapshot"
+    ]
+  },
+  "16": {
+    "digest": "sha256:ce7cdf1a9199fb165cbc6392bc6a4a57c2063a33d6c939ff37d4830cfcb632a7",
+    "diff": "sha256:c445fe282e9f69a59b8ee7563dd772367eada39c5b3250b87a4d4719fafaa414",
+    "entries": 9,
+    "bytes": 3378811,
+    "size": 792452,
+    "exclude": []
+  },
+  "17": {
+    "digest": "sha256:372aed0754e9dec99871dacc4528cd0f6aaabaa47780b06a573d4992f7a48451",
+    "diff": "sha256:329c4e270bd3427e4fb59ee722d132b1f059736a360a2f5d3ae1a21b9972632d",
+    "entries": 4653,
+    "bytes": 177929729,
+    "size": 79345006,
+    "exclude": []
+  },
+  "18": {
+    "digest": "sha256:0d1d8576cbad800b7432ca08ffd4528a9a9d8e701b0137b0a78db853d7904fd3",
+    "diff": "sha256:dfa0ddf7910ee06518fbf92350ed523bb7ab6f52d995a709db7e9f72f2647c6a",
+    "entries": 3,
+    "bytes": 3295,
+    "size": 1061,
+    "exclude": []
+  },
+  "19": {
+    "digest": "sha256:cf42ba626db83f42da8a4fd2353924f36e8c72c395923f824c7fb1d1bc0c864e",
+    "diff": "sha256:07cba7d6308a398e362661a34c79dd9494a11150b66d2c8bbc8c3037a314f208",
+    "entries": 3,
+    "bytes": 3295,
+    "size": 1057,
+    "exclude": []
+  },
+  "20": {
+    "digest": "sha256:24029885bf142e629bb1e40fb8925a54bfa228b028cbd53c2666229755e6d91b",
+    "diff": "sha256:b8de267d3a0031cc46b3a8a01c60d709bd1d87660d8b4554942d246aa58d9c5b",
+    "entries": 2,
+    "bytes": 1806,
+    "size": 878,
+    "exclude": []
+  },
+  "21": {
+    "digest": "sha256:d27165a285183337b3d63052b76436794b7931be96b95cfed2e4d0e420e3ba42",
+    "diff": "sha256:787997987d7bd4b1ad7eea33defc5e46969aa90ffa0e6347faebc7d02f85a1f0",
+    "entries": 236,
+    "bytes": 2305074,
+    "size": 870930,
+    "exclude": []
+  },
+  "22": {
+    "digest": "sha256:7eee5dc13515ac1f5ec2cbbabacb5d88dd099c2ae698fdbe7d1fb36fefe73a02",
+    "diff": "sha256:6d08670668dbc904defa1c7c95ab25970534d8d466f20a7e729d587326ff70c8",
+    "entries": 2,
+    "bytes": 252,
+    "size": 275,
+    "exclude": []
+  },
+  "23": {
+    "digest": "sha256:51199a1e444c4da5119cc718f680a5a363ddeb9321c574d8b4cdcfd89afe8643",
+    "diff": "sha256:80974458a90de3a251bb3e37f5250f53e8f93cb75e80758a4694e2ed0846b4bf",
+    "entries": 2,
+    "bytes": 252,
+    "size": 270,
+    "exclude": []
+  }
+}

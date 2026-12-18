@@ -1,0 +1,74 @@
+{
+  "slim/off/start_ms": {
+    "n": 10,
+    "median": 184.06,
+    "min": 181.67,
+    "max": 207.27
+  },
+  "slim/off/python_ready_ms": {
+    "n": 10,
+    "median": 197.51,
+    "min": 194.61,
+    "max": 221.58
+  },
+  "slim/off/stop_ms": {
+    "n": 10,
+    "median": 11.2,
+    "min": 9.98,
+    "max": 11.25
+  },
+  "codex/off/start_ms": {
+    "n": 10,
+    "median": 193.64,
+    "min": 189.89,
+    "max": 262.85
+  },
+  "codex/off/python_ready_ms": {
+    "n": 10,
+    "median": 206.63,
+    "min": 203.13,
+    "max": 278.33
+  },
+  "codex/off/stop_ms": {
+    "n": 10,
+    "median": 11.2,
+    "min": 10.69,
+    "max": 11.38
+  },
+  "slim/off/direct/stdout_ms": {
+    "n": 10,
+    "median": 450.1,
+    "min": 426.39,
+    "max": 598.42
+  },
+  "slim/off/direct/total_ms": {
+    "n": 10,
+    "median": 481.16,
+    "min": 456.67,
+    "max": 629.26
+  },
+  "codex/off/direct/stdout_ms": {
+    "n": 10,
+    "median": 417.84,
+    "min": 399.1,
+    "max": 502.5
+  },
+  "codex/off/direct/total_ms": {
+    "n": 10,
+    "median": 448.44,
+    "min": 433.31,
+    "max": 561.52
+  },
+  "codex/off/login/stdout_ms": {
+    "n": 10,
+    "median": 666.98,
+    "min": 630.84,
+    "max": 719.47
+  },
+  "codex/off/login/total_ms": {
+    "n": 10,
+    "median": 702.49,
+    "min": 661.71,
+    "max": 750.57
+  }
+}

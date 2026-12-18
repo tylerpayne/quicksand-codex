@@ -1,0 +1,13 @@
+.work/
+runs/
+image/
+*.qcow2
+*.tar
+*.tar.gz
+*.part
+.env
+.env.*
+.DS_Store
+__pycache__/
+.ruff_cache/
+.venv/

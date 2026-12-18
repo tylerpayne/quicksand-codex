@@ -1,0 +1,42 @@
+Ubuntu 24.04.4 LTS (aarch64)
+python           Python 3.14.4
+pip              pip 26.1 from /root/.pyenv/versions/3.14.4/lib/python3.14/site-packages/pip (python 3.14)
+uv               uv 0.7.22
+poetry           Poetry (version 2.1.4)
+pytest           pytest 9.0.3
+ruff             ruff 0.15.12
+mypy             mypy 1.20.2 (compiled: yes)
+black            black, 26.3.1 (compiled: no)
+node             v24.15.0
+npm              11.4.2
+pnpm             10.28.1
+yarn             4.14.1
+tsc              Version 6.0.3
+eslint           v10.2.1
+prettier         3.8.3
+bun              1.2.14
+rustc            rustc 1.95.0 (59807616e 2026-04-14)
+cargo            cargo 1.95.0 (f2d3ce0bd 2026-03-21)
+rustfmt          rustfmt 1.9.0-stable (59807616e1 2026-04-14)
+ruby             ruby 3.4.4 (2025-05-14 revision a38531fd3f) +PRISM [aarch64-linux]
+php              PHP 8.5.7-dev (cli) (built: May  2 2026 20:33:14) (NTS)
+java             openjdk 25.0.2 2026-01-20
+javac            javac 25.0.2
+mvn              Apache Maven 3.9.10 (5f519b97e944483d878815739f519b2eade0a91d)
+swift            Swift version 6.2.4 (swift-6.2.4-RELEASE)
+git              git version 2.43.0
+rg               ripgrep 14.1.0
+jq               jq-1.7
+make             GNU Make 4.3
+gcc              gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0
+cmake            cmake version 3.28.3
+ninja            1.11.1
+clang            clang version 17.0.0 (https://github.com/swiftlang/llvm-project.git 8f0d2ca924db37c8f8161d55c21b9097b05b72f3)
+sqlite3          3.45.1 2024-01-30 16:01:20 e876e51a0ed5c5b3126f52e532044363a014bc594cfefa87ffb5b82257ccalt1 (64-bit)
+protoc           libprotoc 3.21.12
+go               go version go1.25.1 linux/arm64
+erl              Erlang (SMP,ASYNC_THREADS) (BEAM) emulator version 15.1.2
+git              git-lfs/3.4.1 (GitHub; linux arm64; go 1.22.2)
+Elixir 1.18.3 (compiled with Erlang/OTP 27)
+Gradle 8.14.4
+Composer version 2.9.7 2026-04-14 13:31:52

@@ -1,0 +1,14 @@
+{
+  "source": "sha256:243822ac2ff9af81579d561383e55f7468825ee60d171b5ed98a5516592b349a",
+  "image": "sha256:72ef63217f16ee94a4fa6475967ab4ebcc619528fd7c17a37d191e2811fbb39c",
+  "before": {
+    "compressed": 10386248455,
+    "files": 31015716179,
+    "entries": 365399
+  },
+  "after": {
+    "compressed": 3094921183,
+    "files": 8562636213,
+    "entries": 97848
+  }
+}

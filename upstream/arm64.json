@@ -1,0 +1,131 @@
+{
+  "schemaVersion": 2,
+  "mediaType": "application/vnd.docker.distribution.manifest.v2+json",
+  "config": {
+    "mediaType": "application/vnd.docker.container.image.v1+json",
+    "digest": "sha256:e091a9e923255f077d7103ca424cc29c79c701c82df53ccd894d9ad555758750",
+    "size": 37816
+  },
+  "layers": [
+    {
+      "mediaType": "application/vnd.docker.image.rootfs.diff.tar.gzip",
+      "digest": "sha256:818154cda96df8bbb276b4f4339124da55756620a1037af15570bc95312850fa",
+      "size": 28875785
+    },
+    {
+      "mediaType": "application/vnd.docker.image.rootfs.diff.tar.gzip",
+      "digest": "sha256:de113587f6050acf1c8cb940b7557ece6cfdac6cac2603631118829cb8b1a15a",
+      "size": 254658651
+    },
+    {
+      "mediaType": "application/vnd.docker.image.rootfs.diff.tar.gzip",
+      "digest": "sha256:ec59781ed96710ed75d0590d7dcd9962a608609aa5b2fd4a8405c66bc1cd083f",
+      "size": 30903069
+    },
+    {
+      "mediaType": "application/vnd.docker.image.rootfs.diff.tar.gzip",
+      "digest": "sha256:09140ffc4fb889d965a9feabdd800c3d7b85e216f27358dbe04ab095c5a489d0",
+      "size": 258990403
+    },
+    {
+      "mediaType": "application/vnd.docker.image.rootfs.diff.tar.gzip",
+      "digest": "sha256:a1b3fa23cdd12ce45d235d5675d8adbe7b4d748f4cd1c989b0f38a48814aa8f5",
+      "size": 435986899
+    },
+    {
+      "mediaType": "application/vnd.docker.image.rootfs.diff.tar.gzip",
+      "digest": "sha256:01a16bfe9ccbdd16f4a70d91662c350f839145fef0e46b1836a630dc69960a33",
+      "size": 222067928
+    },
+    {
+      "mediaType": "application/vnd.docker.image.rootfs.diff.tar.gzip",
+      "digest": "sha256:a6cdbc1b1582fc4b4f63d295fea1a763da9ab217e34a4d31b29e971203f91de4",
+      "size": 273454606
+    },
+    {
+      "mediaType": "application/vnd.docker.image.rootfs.diff.tar.gzip",
+      "digest": "sha256:40c66c201569bcdb38f119a0e3d50600bf4b8d948841324be0080012a01980c0",
+      "size": 38081972
+    },
+    {
+      "mediaType": "application/vnd.docker.image.rootfs.diff.tar.gzip",
+      "digest": "sha256:57f1878623538ade9e291b925b061a92bde5fbffd59c3ada7b66828004fd15b9",
+      "size": 1377516835
+    },
+    {
+      "mediaType": "application/vnd.docker.image.rootfs.diff.tar.gzip",
+      "digest": "sha256:05dc9897b2e6e17c8cc8e46a36e20de2c3aa7f160c914627d8c7db4680e3a309",
+      "size": 3722807697
+    },
+    {
+      "mediaType": "application/vnd.docker.image.rootfs.diff.tar.gzip",
+      "digest": "sha256:255cee7b02a3af621801ccf2890ddf88d231b0249f8a97e76e09d18748213135",
+      "size": 2562563927
+    },
+    {
+      "mediaType": "application/vnd.docker.image.rootfs.diff.tar.gzip",
+      "digest": "sha256:2a1bf2d7e1f6df06fd097a5d6c687e70e189b240286426b2194fd800bc3c94ef",
+      "size": 97079898
+    },
+    {
+      "mediaType": "application/vnd.docker.image.rootfs.diff.tar.gzip",
+      "digest": "sha256:00a3a35e8e364d59fb6ea564709a486db8c3a10f3db515688a1bc177da8940ff",
+      "size": 41260766
+    },
+    {
+      "mediaType": "application/vnd.docker.image.rootfs.diff.tar.gzip",
+      "digest": "sha256:000fb6a6387817c1154f8a32b641cb507512b85c251b5126b6650021dab2f57f",
+      "size": 2405002
+    },
+    {
+      "mediaType": "application/vnd.docker.image.rootfs.diff.tar.gzip",
+      "digest": "sha256:a9f8553d508ca690941fc67f2721ad609c2ac10485f4aee54209d1c0cbecec7a",
+      "size": 282683492
+    },
+    {
+      "mediaType": "application/vnd.docker.image.rootfs.diff.tar.gzip",
+      "digest": "sha256:c553ad43dae3d250079333cae50aee1a50e99a1ec6bf5ae152f4641e146c747a",
+      "size": 675969178
+    },
+    {
+      "mediaType": "application/vnd.docker.image.rootfs.diff.tar.gzip",
+      "digest": "sha256:ce7cdf1a9199fb165cbc6392bc6a4a57c2063a33d6c939ff37d4830cfcb632a7",
+      "size": 792452
+    },
+    {
+      "mediaType": "application/vnd.docker.image.rootfs.diff.tar.gzip",
+      "digest": "sha256:372aed0754e9dec99871dacc4528cd0f6aaabaa47780b06a573d4992f7a48451",
+      "size": 79345006
+    },
+    {
+      "mediaType": "application/vnd.docker.image.rootfs.diff.tar.gzip",
+      "digest": "sha256:0d1d8576cbad800b7432ca08ffd4528a9a9d8e701b0137b0a78db853d7904fd3",
+      "size": 1061
+    },
+    {
+      "mediaType": "application/vnd.docker.image.rootfs.diff.tar.gzip",
+      "digest": "sha256:cf42ba626db83f42da8a4fd2353924f36e8c72c395923f824c7fb1d1bc0c864e",
+      "size": 1057
+    },
+    {
+      "mediaType": "application/vnd.docker.image.rootfs.diff.tar.gzip",
+      "digest": "sha256:24029885bf142e629bb1e40fb8925a54bfa228b028cbd53c2666229755e6d91b",
+      "size": 878
+    },
+    {
+      "mediaType": "application/vnd.docker.image.rootfs.diff.tar.gzip",
+      "digest": "sha256:485bb2c971d31feb20727b889ed43939a99fd67a63fd76315e81b2f6403396ac",
+      "size": 801348
+    },
+    {
+      "mediaType": "application/vnd.docker.image.rootfs.diff.tar.gzip",
+      "digest": "sha256:7eee5dc13515ac1f5ec2cbbabacb5d88dd099c2ae698fdbe7d1fb36fefe73a02",
+      "size": 275
+    },
+    {
+      "mediaType": "application/vnd.docker.image.rootfs.diff.tar.gzip",
+      "digest": "sha256:51199a1e444c4da5119cc718f680a5a363ddeb9321c574d8b4cdcfd89afe8643",
+      "size": 270
+    }
+  ]
+}
